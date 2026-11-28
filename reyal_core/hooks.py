@@ -46,6 +46,10 @@ after_migrate = "reyal_core.setup.install.after_install"
 
 # Document events:
 
+_SET_SERIES = "reyal_core.drafts.set_draft_series"
+_DATED_DRAFT = {"before_validate": "reyal_core.drafts.keep_draft_name_current"}
+_SERIES_DRAFT = {"before_insert": _SET_SERIES, **_DATED_DRAFT}
+
 before_request = [
 	"reyal_core.overrides.apply_patches",
 	"reyal_core.amendments.patch_amended_deletion",
@@ -62,48 +66,35 @@ doc_events = {
 	"Communication": {
 		"onload": "reyal_core.communication.add_names",
 	},
-	# Drafts named by a date are renamed when the date moves them to another period.
-	"Payment Entry": {
-		"before_insert": "reyal_core.drafts.set_draft_series",
-		"before_validate": "reyal_core.drafts.keep_draft_name_current",
-	},
-	# Typed doctypes also take their series on insert, such as DN-RET- for a returned Delivery Note.
-	"Delivery Note": {
-		"before_insert": "reyal_core.drafts.set_draft_series",
-		"before_validate": "reyal_core.drafts.keep_draft_name_current",
-	},
-	"Journal Entry": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Material Request": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Purchase Invoice": {
-		"before_insert": "reyal_core.drafts.set_draft_series",
-		"before_validate": "reyal_core.drafts.keep_draft_name_current",
-	},
-	"Purchase Order": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Purchase Receipt": {
-		"before_insert": "reyal_core.drafts.set_draft_series",
-		"before_validate": "reyal_core.drafts.keep_draft_name_current",
-	},
-	"Quotation": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
+	# Doctypes whose Series field reyal_core sets take that series on insert, replacing one copied from an
+	# older document, and their drafts are renamed when a date moves them to another period.
+	"Asset": _SERIES_DRAFT,
+	"Asset Capitalization": _SERIES_DRAFT,
+	"Asset Repair": _SERIES_DRAFT,
+	"Additional Salary": _SERIES_DRAFT,
+	"Delivery Note": _SERIES_DRAFT,
+	"Holiday List Assignment": _SERIES_DRAFT,
+	"Journal Entry": _SERIES_DRAFT,
+	"Material Request": _SERIES_DRAFT,
+	"Payment Entry": _SERIES_DRAFT,
+	"Purchase Invoice": _SERIES_DRAFT,
+	"Purchase Order": _SERIES_DRAFT,
+	"Purchase Receipt": _SERIES_DRAFT,
+	"Quotation": _SERIES_DRAFT,
+	"Sales Order": _SERIES_DRAFT,
+	"Stock Entry": _SERIES_DRAFT,
+	"Stock Reconciliation": _SERIES_DRAFT,
+	"Supplier Quotation": _SERIES_DRAFT,
+	"Shareholder": {"before_insert": _SET_SERIES},
 	# Sales Invoices are never renamed, so their numbers stay in the order they are entered.
 	"Sales Invoice": {
-		"before_insert": "reyal_core.drafts.set_draft_series",
+		"before_insert": _SET_SERIES,
 		"before_validate": "reyal_core.drafts.check_invoice_series",
 	},
-	"Sales Order": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Stock Reconciliation": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Supplier Quotation": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Stock Entry": {
-		"before_insert": "reyal_core.drafts.set_draft_series",
-		"before_validate": "reyal_core.drafts.keep_draft_name_current",
-	},
-	"Asset": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Asset Capitalization": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Asset Movement": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Asset Repair": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Asset Value Adjustment": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Share Transfer": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Payroll Entry": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Salary Structure Assignment": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Additional Salary": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
-	"Holiday List Assignment": {"before_validate": "reyal_core.drafts.keep_draft_name_current"},
+	# Doctypes named by a fixed pattern ignore the Series field; their drafts are only renamed.
+	"Asset Movement": _DATED_DRAFT,
+	"Asset Value Adjustment": _DATED_DRAFT,
+	"Share Transfer": _DATED_DRAFT,
+	"Payroll Entry": _DATED_DRAFT,
+	"Salary Structure Assignment": _DATED_DRAFT,
 }
