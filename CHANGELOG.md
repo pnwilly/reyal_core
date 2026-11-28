@@ -6,6 +6,9 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+
+## [0.0.25] - 2026-11-28
+
 ### Fixed
 
 - Name new documents by the series reyal_core sets even when they carry another, such as an asset or journal entry duplicated or imported from one named before this naming: Assets, Asset Capitalizations and Repairs, Journal Entries, Material Requests, Purchase and Sales Orders, Quotations, Supplier Quotations, Stock Reconciliations, Additional Salaries, Holiday List Assignments and Shareholders kept the copied series, such as `TL-.YY.MM.##`, and were named by the day they were entered until the draft was saved again
