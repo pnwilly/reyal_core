@@ -164,6 +164,45 @@ def test_other_doctypes_use_their_series_field_or_naming(drafts):
 	assert drafts.series_for(unnamed) is None
 
 
+def test_new_asset_on_a_copied_series_takes_the_current_one(drafts):
+	meta = FakeMeta({"naming_series"}, ".ABBR.-.PURYY.PURMM.#")
+	doc = FakeDoc("Asset", meta, new=True, naming_series="TL-.YY.MM.##")
+	drafts.set_draft_series(doc)
+
+	assert doc.naming_series == ".ABBR.-.PURYY.PURMM.#"
+
+
+def test_new_document_keeps_a_current_series_it_picked(drafts):
+	options = "JE-.POSTYY.POSTMM.##\nJV-.POSTYY.POSTMM.##"
+	doc = FakeDoc(
+		"Journal Entry", FakeMeta({"naming_series"}, options), new=True, naming_series="JV-.POSTYY.POSTMM.##"
+	)
+	drafts.set_draft_series(doc)
+
+	assert doc.naming_series == "JV-.POSTYY.POSTMM.##"
+
+
+def test_every_doctype_given_a_series_takes_it_on_insert(load_with_fake_frappe):
+	from reyal_core import hooks
+
+	accounts, _ = load_with_fake_frappe("reyal_core.accounts")
+	assets, _ = load_with_fake_frappe("reyal_core.assets")
+	payroll, _ = load_with_fake_frappe("reyal_core.payroll")
+	series_doctypes = {
+		*accounts.ACCOUNTING_SERIES,
+		*assets.ASSET_SERIES,
+		*payroll.PAYROLL_SERIES,
+		"Shareholder",
+	}
+
+	missing = [
+		doctype
+		for doctype in sorted(series_doctypes)
+		if hooks.doc_events.get(doctype, {}).get("before_insert") != "reyal_core.drafts.set_draft_series"
+	]
+	assert missing == []
+
+
 def test_draft_on_a_retired_series_moves_to_the_current_one(drafts):
 	options = "JE-.POSTYY.POSTMM.##"
 	previous = FakeDoc("Journal Entry", FakeMeta({"naming_series"}, options), naming_series="JE-.YY.MM.##")

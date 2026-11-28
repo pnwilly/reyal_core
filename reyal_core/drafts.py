@@ -13,8 +13,11 @@ LINKED_ROWS = (
 
 
 def set_draft_series(doc, method=None):
-	"""Give a new document the series for its type, such as TRF for an internal transfer payment."""
-	doc.naming_series = typed_series(doc)
+	"""Give a new document the series reyal_core sets, such as TRF for an internal transfer payment.
+
+	A series copied from an older document, such as TL-.YY.MM.## on a duplicated asset, is replaced.
+	"""
+	doc.naming_series = series_for(doc)
 
 
 def check_invoice_series(doc, method=None):
