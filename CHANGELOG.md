@@ -6,6 +6,10 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep links to a renamed draft: when a draft moved to another period, documents linking to it kept the old name, such as an Asset Capitalization whose Target Asset still named the draft asset before it was renamed, so the capitalization could not be submitted
+
 
 ## [0.0.25] - 2026-11-28
 

@@ -1,3 +1,6 @@
+import sys
+from types import ModuleType
+
 import pytest
 from conftest import ValidationError
 
@@ -257,3 +260,24 @@ def test_missing_typed_series_stops_the_save(drafts):
 
 	with pytest.raises(ValidationError):
 		drafts.typed_series(doc)
+
+
+def test_renamed_draft_takes_its_links_with_it(drafts, monkeypatch):
+	calls = []
+	rename_doc = ModuleType("frappe.model.rename_doc")
+	rename_doc.get_link_fields = lambda doctype: [
+		{"parent": "Asset Capitalization", "fieldname": "target_asset"}
+	]
+	for name in ("update_link_field_values", "rename_dynamic_links", "update_attachments", "rename_versions"):
+		setattr(rename_doc, name, lambda *args, name=name: calls.append((name, *args)))
+	monkeypatch.setitem(sys.modules, "frappe.model.rename_doc", rename_doc)
+
+	drafts.rename_links("Asset", "TL-261101", "TL-14051")
+
+	link_fields = [{"parent": "Asset Capitalization", "fieldname": "target_asset"}]
+	assert calls == [
+		("update_link_field_values", link_fields, "TL-261101", "TL-14051", "Asset"),
+		("rename_dynamic_links", "Asset", "TL-261101", "TL-14051"),
+		("update_attachments", "Asset", "TL-261101", "TL-14051"),
+		("rename_versions", "Asset", "TL-261101", "TL-14051"),
+	]
