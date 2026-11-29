@@ -3,14 +3,6 @@ from frappe import _
 
 from reyal_core.accounts import ACCOUNTING_SERIES, TYPED_SERIES
 
-LINKED_ROWS = (
-	("Comment", "reference_name", "reference_doctype"),
-	("Communication", "reference_name", "reference_doctype"),
-	("File", "attached_to_name", "attached_to_doctype"),
-	("ToDo", "reference_name", "reference_type"),
-	("Version", "docname", "ref_doctype"),
-)
-
 
 def set_draft_series(doc, method=None):
 	"""Give a new document the series reyal_core sets, such as TRF for an internal transfer payment.
@@ -87,8 +79,7 @@ def get_prefix(series, doc):
 def rename_draft(doc, series, old_series, previous=None):
 	"""Rename a draft in place to the next name in series and give back its old number if it was the last.
 
-	The open form follows the new name through localname. Only drafts of submittable doctypes are
-	renamed, so no other document links to the old name.
+	The open form follows the new name through localname.
 	"""
 	from frappe.model.naming import make_autoname, revert_series_if_last
 	from frappe.model.rename_doc import rename_parent_and_child
@@ -96,7 +87,7 @@ def rename_draft(doc, series, old_series, previous=None):
 	old_name = doc.name
 	new_name = make_autoname(series, doc.doctype, doc)
 	rename_parent_and_child(doc.doctype, old_name, new_name, doc.meta)
-	rename_linked_rows(doc.doctype, old_name, new_name)
+	rename_links(doc.doctype, old_name, new_name)
 	revert_series_if_last(old_series, old_name, previous or doc)
 	doc.name = new_name
 	doc.localname = old_name
@@ -104,10 +95,20 @@ def rename_draft(doc, series, old_series, previous=None):
 		child.parent = new_name
 
 
-def rename_linked_rows(doctype, old_name, new_name):
-	from frappe.query_builder import Field
+def rename_links(doctype, old_name, new_name):
+	"""Point links, comments, attachments, to-dos and versions at the renamed draft, as Frappe's rename does.
 
-	for table, name_field, type_field in LINKED_ROWS:
-		frappe.qb.update(table).set(Field(name_field), new_name).where(
-			(Field(type_field) == doctype) & (Field(name_field) == old_name)
-		).run()
+	Other drafts can link to a draft, such as an Asset Capitalization to the asset it creates.
+	"""
+	from frappe.model.rename_doc import (
+		get_link_fields,
+		rename_dynamic_links,
+		rename_versions,
+		update_attachments,
+		update_link_field_values,
+	)
+
+	update_link_field_values(get_link_fields(doctype), old_name, new_name, doctype)
+	rename_dynamic_links(doctype, old_name, new_name)
+	update_attachments(doctype, old_name, new_name)
+	rename_versions(doctype, old_name, new_name)
