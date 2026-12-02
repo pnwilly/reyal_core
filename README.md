@@ -24,7 +24,7 @@ Use `--branch v15` on a Frappe v15 bench.
 ## Features
 
 - **Short display names**: users appear as, for example, `Jane D.` in Desk, email sender names, @mentions and Communication links. Format set in Reyal Settings.
-- **Notifications**: delete a row from the Notifications dropdown, after confirming. Opening a notification marks only that one as read.
+- **Notifications**: delete a row from the Notifications dropdown, after confirming. Opening a notification marks only that one as read. A mail icon left of the settings gear opens the company webmail sign-in in a new tab.
 - **Email Communication form**: a saved email reads like a message, with a pinned subject, a sent or received arrow, the sender and recipients (linked Contacts by name), delivery and read chips, and one Linked to line per document type.
 - **Amended originals** (off by default): a cancelled document that has been amended can be deleted. The amendment keeps its name, and the deleted number is not reused.
 
