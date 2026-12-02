@@ -35,6 +35,10 @@ naming_series_variables = {
 	"PURMM": "reyal_core.assets.purchase_month",
 	"FAILYY": "reyal_core.assets.failure_year",
 	"FAILMM": "reyal_core.assets.failure_month",
+	"PROMYY": "reyal_core.staff.promotion_year",
+	"PROMMM": "reyal_core.staff.promotion_month",
+	"TRFYY": "reyal_core.staff.transfer_year",
+	"TRFMM": "reyal_core.staff.transfer_month",
 	"ABBR": "reyal_core.naming.company_abbr",
 }
 
@@ -98,4 +102,6 @@ doc_events = {
 	"Share Transfer": _DATED_DRAFT,
 	"Payroll Entry": _DATED_DRAFT,
 	"Salary Structure Assignment": _DATED_DRAFT,
+	"Employee Promotion": _DATED_DRAFT,
+	"Employee Transfer": _DATED_DRAFT,
 }
