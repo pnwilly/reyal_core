@@ -8,7 +8,12 @@
   "section_users",
   "user_short_display_name_format",
   "section_documents",
-  "allow_deleting_amended_originals"
+  "allow_deleting_amended_originals",
+  "section_mailboxes",
+  "enable_company_mailboxes",
+  "purelymail_api_token",
+  "mailbox_domain",
+  "mailbox_fallback_address"
  ],
  "fields": [
   {
@@ -34,12 +39,48 @@
    "fieldname": "allow_deleting_amended_originals",
    "fieldtype": "Check",
    "label": "Allow Deleting Amended Originals"
+  },
+  {
+   "fieldname": "section_mailboxes",
+   "fieldtype": "Tab Break",
+   "label": "Company Mailboxes"
+  },
+  {
+   "default": "0",
+   "description": "Show Create Company Mailbox on employees in departments marked Gets Company Email, and close a leaver's mailbox when they are set to Left.",
+   "fieldname": "enable_company_mailboxes",
+   "fieldtype": "Check",
+   "label": "Enable Company Mailboxes"
+  },
+  {
+   "depends_on": "enable_company_mailboxes",
+   "description": "From Purelymail, under Account, API.",
+   "fieldname": "purelymail_api_token",
+   "fieldtype": "Password",
+   "label": "Purelymail API Key",
+   "mandatory_depends_on": "enable_company_mailboxes"
+  },
+  {
+   "depends_on": "enable_company_mailboxes",
+   "description": "New mailboxes are created on this domain, for example reyal.email.",
+   "fieldname": "mailbox_domain",
+   "fieldtype": "Data",
+   "label": "Mail Domain",
+   "mandatory_depends_on": "enable_company_mailboxes"
+  },
+  {
+   "depends_on": "enable_company_mailboxes",
+   "description": "Where a leaver's mail goes when they have no Reports To manager with a company email.",
+   "fieldname": "mailbox_fallback_address",
+   "fieldtype": "Data",
+   "label": "Fallback Forwarding Address",
+   "options": "Email"
   }
  ],
  "idx": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-02 01:00:00.000000",
+ "modified": "2026-12-02 02:00:00.000000",
  "modified_by": "Administrator",
  "module": "Reyal",
  "name": "Reyal Settings",

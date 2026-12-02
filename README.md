@@ -27,6 +27,7 @@ Use `--branch v15` on a Frappe v15 bench.
 - **Notifications**: delete a row from the Notifications dropdown, after confirming. Opening a notification marks only that one as read. A mail icon left of the settings gear opens the company webmail sign-in in a new tab.
 - **Email Communication form**: a saved email reads like a message, with a pinned subject, a sent or received arrow, the sender and recipients (linked Contacts by name), delivery and read chips, and one Linked to line per document type.
 - **Amended originals** (off by default): a cancelled document that has been amended can be deleted. The amendment keeps its name, and the deleted number is not reused.
+- **Company mailboxes** (off by default, needs HRMS): HR creates a Purelymail mailbox from the Employee form and it is closed when the employee leaves. See [Company mailboxes](#company-mailboxes).
 
 ## Document naming
 
@@ -75,6 +76,17 @@ In **Reyal Settings**:
 |---|---|---|
 | Short Display Name Format | First + Last Initial, First + Middle Initial + Last Initial | First + Last Initial |
 | Allow Deleting Amended Originals | Off, On | Off |
+| Enable Company Mailboxes | Off, On | Off |
+| Purelymail API Key | from Purelymail, under Account, API | |
+| Mail Domain | the domain new mailboxes are created on, such as `reyal.email` | |
+| Fallback Forwarding Address | where a leaver's mail goes when they have no Reports To manager with a company email | |
+
+## Company mailboxes
+
+With Enable Company Mailboxes on, HR ticks **Gets Company Email** on each Department whose staff get a mailbox.
+
+- **Create Company Mailbox** appears under Actions on an Employee who is Active, in such a department, with no user and no company email, for HR Managers and System Managers. It suggests the first name and last-name initial on the mail domain, such as `jane.d@reyal.email`, refuses an address that is taken, creates the mailbox, and sets Company Email and Preferred Contact Email. The mailbox's recovery address is the employee's Personal Email, which must be set, and a welcome email there tells them to set their own password with Forgot password. That recovery address cannot reset two-factor sign-in. No password is shown, sent or stored. HR then uses Create User for the ERP login.
+- **When the employee is set to Left**, a background job forwards new mail for the address to the Reports To manager's company address, or to the fallback address, locks the mailbox with a random password while keeping its mail, and sets Preferred Contact Email to Personal Email so final payslips reach them. Saving never fails because of the mailbox: if Purelymail cannot be reached, the employee gets a comment and a **Close Company Mailbox** button to retry.
 
 ## Contributing
 
