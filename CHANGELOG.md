@@ -6,6 +6,10 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Open the company webmail from the Notifications header: a mail icon left of the settings gear opens the Purelymail sign-in in a new tab, and its tooltip names the user's address
+
 
 ## [0.0.26] - 2026-11-29
 
