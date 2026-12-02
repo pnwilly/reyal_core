@@ -18,7 +18,16 @@ _CUSTOM_FIELDS = {
 			"no_copy": 1,
 			"description": "Set by Reyal Settings",
 		}
-	]
+	],
+	"Department": [
+		{
+			"fieldname": "custom_company_email",
+			"fieldtype": "Check",
+			"label": "Gets Company Email",
+			"insert_after": "disabled",
+			"description": "Employees in this department can be given a company mailbox, when company mailboxes are on in Reyal Settings.",
+		}
+	],
 }
 
 

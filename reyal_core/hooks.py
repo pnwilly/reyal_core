@@ -16,7 +16,10 @@ app_include_css = [
 	"/assets/reyal_core/css/notification_row_delete_v5.css?v=20261111_02",
 	"/assets/reyal_core/css/communication_form.css?v=20261119_22",
 ]
-doctype_js = {"Communication": "public/js/communication_form.js"}
+doctype_js = {
+	"Communication": "public/js/communication_form.js",
+	"Employee": "public/js/employee_mailbox.js",
+}
 
 naming_series_variables = {
 	"ENDYY": "reyal_core.payroll.payroll_end_year",
@@ -70,6 +73,10 @@ doc_events = {
 	},
 	"Communication": {
 		"onload": "reyal_core.communication.add_names",
+	},
+	"Employee": {
+		"onload": "reyal_core.mailbox.add_mailbox_actions",
+		"on_update": "reyal_core.mailbox.close_on_leaving",
 	},
 	# Doctypes whose Series field reyal_core sets take that series on insert, replacing one copied from an
 	# older document, and their drafts are renamed when a date moves them to another period.
