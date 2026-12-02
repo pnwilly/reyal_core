@@ -38,6 +38,10 @@ def load_with_fake_frappe(monkeypatch):
 		fake_property_setter.make_property_setter = lambda *args, **kwargs: calls.append(
 			("make", args, kwargs)
 		)
+		fake_custom_field = ModuleType("frappe.custom.doctype.custom_field.custom_field")
+		fake_custom_field.create_custom_fields = lambda fields, **kwargs: calls.append(
+			("custom_fields", fields, kwargs)
+		)
 		fake_naming = ModuleType("frappe.model.naming")
 		fake_naming.make_autoname = lambda key: calls.append(("autoname", key)) or key.replace(".##", "01")
 		modules = {
@@ -49,6 +53,8 @@ def load_with_fake_frappe(monkeypatch):
 			"frappe.custom.doctype": ModuleType("frappe.custom.doctype"),
 			"frappe.custom.doctype.property_setter": ModuleType("frappe.custom.doctype.property_setter"),
 			"frappe.custom.doctype.property_setter.property_setter": fake_property_setter,
+			"frappe.custom.doctype.custom_field": ModuleType("frappe.custom.doctype.custom_field"),
+			"frappe.custom.doctype.custom_field.custom_field": fake_custom_field,
 		}
 		for name, module in modules.items():
 			monkeypatch.setitem(sys.modules, name, module)

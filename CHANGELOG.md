@@ -6,6 +6,10 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Loan Applications ask for a free-text Reason when the Loan Purpose is Other. Reason reuses the field that Lending v16 replaced with Loan Purpose, so reasons written before the upgrade show again. Loan Purpose can be set after the application is submitted
+
 
 ## [0.0.27] - 2026-12-02
 
