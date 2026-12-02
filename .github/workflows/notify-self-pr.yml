@@ -39,23 +39,35 @@ jobs:
               return;
             }
 
+            // The base branch's required checks, such as CodeQL, may register late or not at all.
+            const rules = await github.rest.repos.getBranchRules({ owner, repo, branch: pr.base.ref });
+            const required = rules.data
+              .filter((rule) => rule.type === "required_status_checks")
+              .flatMap((rule) => rule.parameters.required_status_checks.map((check) => check.context));
+
             // Let the other workflows and CodeQL register their checks, then wait for them.
             await wait(30);
             const deadline = Date.now() + 20 * 60 * 1000;
             let others = [];
+            let missing = [];
             for (;;) {
               const runs = await github.paginate(
                 github.rest.checks.listForRef,
                 { owner, repo, ref: pr.head.sha, per_page: 100 }
               );
               others = runs.filter((run) => run.name !== context.job);
-              if (others.every((run) => run.status === "completed") || Date.now() > deadline) {
+              missing = required.filter((name) => !others.some((run) => run.name === name));
+              const settled = !missing.length && others.every((run) => run.status === "completed");
+              if (settled || Date.now() > deadline) {
                 break;
               }
               await wait(20);
             }
 
-            const running = others.filter((run) => run.status !== "completed").map((run) => run.name);
+            const running = others
+              .filter((run) => run.status !== "completed")
+              .map((run) => run.name)
+              .concat(missing);
             const failures = others.filter((run) => failed.includes(run.conclusion)).map((run) => run.name);
             const summary = running.length
               ? `CI still running after 20 minutes on ${commit}: ${running.join(", ")}.`
