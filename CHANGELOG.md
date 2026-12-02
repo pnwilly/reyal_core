@@ -9,6 +9,7 @@ The format is based on Keep a Changelog.
 ### Added
 
 - Open the company webmail from the Notifications header: a mail icon left of the settings gear opens the Purelymail sign-in in a new tab, and its tooltip names the user's address
+- Name Employee Promotions `SPR-.PROMYY.PROMMM.#` and Employee Transfers `STR-.TRFYY.TRFMM.#` by the month they take effect, such as `SPR-25101` for the first promotion effective October 2025
 
 ### Changed
 
