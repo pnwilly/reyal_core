@@ -223,3 +223,52 @@ def test_patch_amended_deletion_applies_once(monkeypatch):
 		delete_doc.update_naming_series,
 		document_class.get_invalid_links,
 	) == (patched)
+
+
+def load_patched_naming(monkeypatch, options="GR-.POSTYY.POSTMM.#\nGR-RET-.POSTYY.POSTMM.#"):
+	"""Install a fake frappe.model.naming whose amended naming appends -1, then apply the patch."""
+	naming = SimpleNamespace(_set_amended_name=lambda doc: f"{doc.amended_from}-1")
+	model = SimpleNamespace(naming=naming)
+	modules = {"frappe": SimpleNamespace(model=model), "frappe.model": model, "frappe.model.naming": naming}
+	for name, module in modules.items():
+		monkeypatch.setitem(sys.modules, name, module)
+
+	import reyal_core.amendments as amendments
+
+	importlib.reload(amendments).patch_amended_naming()
+	return naming, options
+
+
+def make_amendment(amended_from, options, has_series=True):
+	meta = SimpleNamespace(has_field=lambda fieldname: has_series, get_options=lambda fieldname: options)
+	return SimpleNamespace(amended_from=amended_from, meta=meta)
+
+
+def test_amendment_of_a_retired_series_takes_the_next_number(monkeypatch):
+	naming, options = load_patched_naming(monkeypatch)
+
+	assert naming._set_amended_name(make_amendment("PR-2609170", options)) is None
+
+
+def test_amendment_of_a_current_series_keeps_the_counter(monkeypatch):
+	naming, options = load_patched_naming(monkeypatch)
+
+	assert naming._set_amended_name(make_amendment("GR-26091", options)) == "GR-26091-1"
+	assert naming._set_amended_name(make_amendment("GR-RET-26091", options)) == "GR-RET-26091-1"
+
+
+def test_doctypes_without_a_series_keep_the_counter(monkeypatch):
+	naming, _ = load_patched_naming(monkeypatch)
+
+	assert naming._set_amended_name(make_amendment("HR-1", "", has_series=False)) == "HR-1-1"
+
+
+def test_patch_amended_naming_applies_once(monkeypatch):
+	naming, _ = load_patched_naming(monkeypatch)
+	patched = naming._set_amended_name
+
+	import reyal_core.amendments as amendments
+
+	amendments.patch_amended_naming()
+
+	assert naming._set_amended_name is patched

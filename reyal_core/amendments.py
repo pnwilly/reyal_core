@@ -35,6 +35,41 @@ def patch_amended_deletion():
 	Document.get_invalid_links = allow_deleted_amendment_source(Document.get_invalid_links)
 
 
+def patch_amended_naming():
+	"""Number amendments of documents from a retired series in the current series, once per process."""
+	import frappe.model.naming as naming
+
+	if getattr(naming._set_amended_name, "renumbers_retired_series", False):
+		return
+
+	naming._set_amended_name = renumber_retired_series(naming._set_amended_name)
+
+
+def renumber_retired_series(set_amended_name):
+	"""Leave an amendment of a retired-series document unnamed, so it takes its series' next number.
+
+	An amendment of PR-2609170 is named GR-26091 rather than PR-2609170-1, while one of GR-26091
+	is still GR-26091-1. Frappe names the amendment from its series when no name is set here.
+	"""
+
+	def set_amended_name_unless_retired(doc):
+		if is_from_retired_series(doc):
+			return None
+		return set_amended_name(doc)
+
+	set_amended_name_unless_retired.renumbers_retired_series = True
+	return set_amended_name_unless_retired
+
+
+def is_from_retired_series(doc):
+	"""Whether the amended original's name starts with none of the doctype's Series options."""
+	if not doc.meta.has_field("naming_series"):
+		return False
+	options = (doc.meta.get_options("naming_series") or "").split("\n")
+	prefixes = tuple(option.split(".")[0] for option in options if option)
+	return bool(prefixes) and not doc.amended_from.startswith(prefixes)
+
+
 def skip_amendments(get_linked_docs):
 	"""Leave amendments out of Delete blockers, as Frappe already does for Cancel.
 

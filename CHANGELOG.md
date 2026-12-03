@@ -6,6 +6,10 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- Amending a document from a retired series, such as a PR- receipt, takes the next number in the current series, such as GR-; documents already in a current series are still amended as -1, -2
+
 
 ## [0.0.28] - 2026-12-02
 
