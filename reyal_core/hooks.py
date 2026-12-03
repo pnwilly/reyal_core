@@ -61,8 +61,9 @@ _SERIES_DRAFT = {"before_insert": _SET_SERIES, **_DATED_DRAFT}
 before_request = [
 	"reyal_core.overrides.apply_patches",
 	"reyal_core.amendments.patch_amended_deletion",
+	"reyal_core.amendments.patch_amended_naming",
 ]
-before_job = ["reyal_core.amendments.patch_amended_deletion"]
+before_job = ["reyal_core.amendments.patch_amended_deletion", "reyal_core.amendments.patch_amended_naming"]
 
 doc_events = {
 	"*": {
