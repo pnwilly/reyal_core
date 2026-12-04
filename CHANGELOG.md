@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog.
 
+## [0.0.30] - 2026-12-04
+
+### Added
+
+- A company mailbox's password reset address follows the employee's Personal Email: changing it moves the reset method, clearing it removes it. Mailboxes made before this version, which had no reset method, get one from Personal Email when the site migrates
+
+### Fixed
+
+- Closing a leaver's mailbox removes its password reset methods. Before, Forgot password could send the leaver a link to reopen the locked mailbox
+
+
 ## [0.0.29] - 2026-12-04
 
 ### Added
