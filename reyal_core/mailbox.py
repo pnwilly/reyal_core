@@ -131,6 +131,10 @@ def address_taken(address):
 	return bool(frappe.db.exists("User", address) or mailbox_exists(address))
 
 
+def reset_methods(address):
+	return purelymail("listPasswordReset", {"userName": address}).get("users") or []
+
+
 # Create
 
 
@@ -294,6 +298,9 @@ def close_mailbox(employee):
 			},
 		)
 	purelymail("modifyUser", {"userName": address, "newPassword": secrets.token_urlsafe(24)})
+	# Otherwise Forgot password would hand the leaver a new password for the locked mailbox.
+	for reset_method in reset_methods(address):
+		purelymail("deletePasswordReset", {"userName": address, "target": reset_method["target"]})
 
 	if doc.personal_email:
 		frappe.db.set_value(
