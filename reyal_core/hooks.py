@@ -65,6 +65,13 @@ before_request = [
 ]
 before_job = ["reyal_core.amendments.patch_amended_deletion", "reyal_core.amendments.patch_amended_naming"]
 
+# Inbox Users can close, trash and mark as spam the emails they can see, without write permission.
+override_whitelisted_methods = {
+	"frappe.email.inbox.mark_as_closed_open": "reyal_core.inbox.mark_as_closed_open",
+	"frappe.email.inbox.mark_as_trash": "reyal_core.inbox.mark_as_trash",
+	"frappe.email.inbox.mark_as_spam": "reyal_core.inbox.mark_as_spam",
+}
+
 doc_events = {
 	"*": {
 		"on_trash": "reyal_core.amendments.keep_series_of_amended_original",
