@@ -26,6 +26,7 @@ Use `--branch v15` on a Frappe v15 bench.
 - **Short display names**: users appear as, for example, `Jane D.` in Desk, email sender names, @mentions and Communication links. Format set in Reyal Settings.
 - **Notifications**: delete a row from the Notifications dropdown, after confirming. Opening a notification marks only that one as read. A mail icon left of the settings gear opens the company webmail sign-in in a new tab.
 - **Email Communication form**: a saved email reads like a message, with a pinned subject, a sent or received arrow, the sender and recipients (linked Contacts by name), delivery and read chips, and one Linked to line per document type.
+- **Inbox actions for Inbox Users**: Close, Reopen, Move to Trash and Mark as Spam work for users who can see an email in their inbox but cannot edit emails. Each changes only that status, and only on emails from the user's own email accounts. Mark as Spam adds the spam rule for the email's own sender.
 - **Amended originals** (off by default): a cancelled document that has been amended can be deleted. The amendment keeps its name, and the deleted number is not reused.
 - **Company mailboxes** (off by default, needs HRMS): HR creates a Purelymail mailbox from the Employee form and it is closed when the employee leaves. See [Company mailboxes](#company-mailboxes).
 
