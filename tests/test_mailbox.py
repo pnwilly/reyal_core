@@ -148,6 +148,61 @@ def ours(target, allow_mfa_reset=False):
 	}
 
 
+@pytest.mark.parametrize(
+	("methods", "personal_email", "expected"),
+	[
+		([], "jane@gmail.com", ("save", None)),
+		([ours("old@gmail.com")], "Jane@Gmail.com ", ("save", "old@gmail.com")),
+		([ours("jane@gmail.com")], "jane@gmail.com", ("keep", "jane@gmail.com")),
+		([ours("jane@gmail.com", allow_mfa_reset=True)], "jane@gmail.com", ("save", "jane@gmail.com")),
+		([ours("jane@gmail.com")], "", ("remove", "jane@gmail.com")),
+		([], None, ("keep", None)),
+		([ours("jane@gmail.com")], "jane.d@reyal.email", ("skip", "jane@gmail.com")),
+	],
+)
+def test_recovery_method_follows_the_personal_email(monkeypatch, methods, personal_email, expected):
+	mailbox = load_mailbox(monkeypatch)
+
+	assert mailbox.recovery_change(methods, personal_email, "reyal.email") == expected
+
+
+def test_reset_methods_the_user_added_are_left_alone(monkeypatch):
+	mailbox = load_mailbox(monkeypatch)
+	theirs = {"type": "email", "target": "jane@yahoo.com", "description": "Backup", "allowMfaReset": True}
+
+	assert mailbox.recovery_change([theirs], "", "reyal.email") == ("keep", None)
+	assert mailbox.recovery_change([theirs], "jane@gmail.com", "reyal.email") == ("save", None)
+
+
+def saved_employee(changed, **values):
+	defaults = {"name": "HC-9", "company_email": "jane.d@reyal.email", "personal_email": "jane@gmail.com"}
+	doc = employee(**{**defaults, **values})
+	doc.has_value_changed = lambda field: field in changed
+	return doc
+
+
+@pytest.mark.parametrize(
+	("changed", "values", "queued"),
+	[
+		({"personal_email"}, {}, True),
+		({"department"}, {}, False),
+		({"personal_email"}, {"status": "Left"}, False),
+		({"personal_email"}, {"company_email": "jane@gmail.com"}, False),
+	],
+)
+def test_personal_email_change_queues_the_sync(monkeypatch, changed, values, queued):
+	mailbox = load_mailbox(monkeypatch)
+	jobs = []
+	monkeypatch.setattr(mailbox, "get_settings", lambda: SETTINGS)
+	monkeypatch.setattr(
+		mailbox.frappe, "enqueue", lambda method, **kwargs: jobs.append(kwargs), raising=False
+	)
+
+	mailbox.sync_recovery_email(saved_employee(changed, **values))
+
+	assert jobs == ([{"employee": "HC-9", "enqueue_after_commit": True}] if queued else [])
+
+
 def test_closing_a_mailbox_removes_its_reset_methods(monkeypatch):
 	mailbox = load_mailbox(monkeypatch)
 	calls = []
@@ -170,3 +225,42 @@ def test_closing_a_mailbox_removes_its_reset_methods(monkeypatch):
 	assert ("deletePasswordReset", "jane@gmail.com") in calls
 	assert ("deletePasswordReset", "jane@yahoo.com") in calls
 	assert calls.index(("modifyUser", None)) < calls.index(("deletePasswordReset", "jane@gmail.com"))
+
+
+@pytest.mark.parametrize(
+	("methods", "personal_email", "expected_calls"),
+	[
+		(
+			[ours("old@gmail.com")],
+			"jane@gmail.com",
+			[("upsertPasswordReset", "jane@gmail.com", None), ("deletePasswordReset", "old@gmail.com", None)],
+		),
+		(
+			[ours("jane@gmail.com", allow_mfa_reset=True)],
+			"jane@gmail.com",
+			[("upsertPasswordReset", "jane@gmail.com", "jane@gmail.com")],
+		),
+		([], "jane@gmail.com", [("upsertPasswordReset", "jane@gmail.com", None)]),
+	],
+)
+def test_a_new_address_is_added_before_the_old_one_is_removed(
+	monkeypatch, methods, personal_email, expected_calls
+):
+	mailbox = load_mailbox(monkeypatch)
+	calls = []
+	doc = employee(name="HC-9", company_email="jane.d@reyal.email", personal_email=personal_email)
+	doc.add_comment = lambda *args: None
+	monkeypatch.setattr(mailbox, "get_settings", lambda: SETTINGS)
+	monkeypatch.setattr(mailbox.frappe, "get_doc", lambda doctype, name: doc, raising=False)
+
+	def purelymail(method, payload):
+		if method == "listPasswordReset":
+			return {"users": methods}
+		calls.append((method, payload.get("target"), payload.get("existingTarget")))
+		return {}
+
+	monkeypatch.setattr(mailbox, "purelymail", purelymail)
+
+	mailbox.set_recovery_email("HC-9")
+
+	assert calls == expected_calls

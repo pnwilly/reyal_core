@@ -77,7 +77,10 @@ doc_events = {
 	},
 	"Employee": {
 		"onload": "reyal_core.mailbox.add_mailbox_actions",
-		"on_update": "reyal_core.mailbox.close_on_leaving",
+		"on_update": [
+			"reyal_core.mailbox.close_on_leaving",
+			"reyal_core.mailbox.sync_recovery_email",
+		],
 	},
 	# Doctypes whose Series field reyal_core sets take that series on insert, replacing one copied from an
 	# older document, and their drafts are renamed when a date moves them to another period.
