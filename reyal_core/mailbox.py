@@ -3,7 +3,8 @@
 A site opts in through Reyal Settings, and HR picks the departments whose staff get a mailbox by
 ticking Gets Company Email on the Department. Staff set their own password: the mailbox is created
 with their personal email as its recovery address, and the welcome email tells them to use
-Forgot password. No password is ever shown, sent or stored by the ERP.
+Forgot password. No password is ever shown, sent or stored by the ERP. The recovery address follows
+the employee's Personal Email while the mailbox is open, and is removed when the mailbox is closed.
 """
 
 import re
@@ -18,6 +19,8 @@ API_URL = "https://purelymail.com/api/v0/"
 LOGIN_URL = "https://purelymail.com/user/login"
 MAILBOX_ROLES = {"HR Manager", "System Manager"}
 LOCAL_PART = re.compile(r"^[a-z0-9]+([._-][a-z0-9]+)*$")
+# The description of the reset method the ERP owns; methods with any other description are left alone.
+RECOVERY_LABEL = "Personal email"
 
 
 # Address rules
@@ -169,22 +172,11 @@ def create_company_mailbox(employee, address):
 			"password": secrets.token_urlsafe(24),
 			"enablePasswordReset": True,
 			"recoveryEmail": doc.personal_email,
-			"recoveryEmailDescription": "Personal email",
+			"recoveryEmailDescription": RECOVERY_LABEL,
 			"sendWelcomeEmail": False,
 		},
 	)
-	# A reset link sent to a personal inbox must not also turn off two-factor sign-in.
-	purelymail(
-		"upsertPasswordReset",
-		{
-			"userName": address,
-			"existingTarget": doc.personal_email,
-			"type": "email",
-			"target": doc.personal_email,
-			"description": "Personal email",
-			"allowMfaReset": False,
-		},
-	)
+	save_recovery_method(address, doc.personal_email, existing=doc.personal_email)
 
 	doc.company_email = address
 	doc.prefered_contact_email = "Company Email"
@@ -229,6 +221,101 @@ def _send_welcome(doc, address):
 		reference_doctype="Employee",
 		reference_name=doc.name,
 	)
+
+
+# Recovery email
+
+
+def save_recovery_method(address, target, existing=None):
+	# A reset link sent to a personal inbox must not also turn off two-factor sign-in.
+	purelymail(
+		"upsertPasswordReset",
+		{
+			"userName": address,
+			**({"existingTarget": existing} if existing else {}),
+			"type": "email",
+			"target": target,
+			"description": RECOVERY_LABEL,
+			"allowMfaReset": False,
+		},
+	)
+
+
+def recovery_change(methods, personal_email, domain):
+	"""What to do with the ERP's reset method so it matches the Personal Email.
+
+	Returns (action, existing target): "keep", "save" (create, or update the existing target),
+	"remove", or "skip" when the Personal Email is on the mail domain and a reset link would land in
+	the mailbox it unlocks.
+	"""
+	target = (personal_email or "").strip().lower()
+	ours = [method for method in methods if method.get("description") == RECOVERY_LABEL]
+	existing = ours[0]["target"] if ours else None
+	if target.endswith("@" + domain):
+		return "skip", existing
+	if not target:
+		return ("remove", existing) if existing else ("keep", None)
+	if existing and existing.lower() == target and not ours[0].get("allowMfaReset"):
+		return "keep", existing
+	return "save", existing
+
+
+def sync_recovery_email(doc, method=None):
+	"""When an employee's Personal Email changes, update their mailbox's reset address after the save."""
+	settings = get_settings()
+	if not (settings and doc.has_value_changed("personal_email")):
+		return
+	if doc.status == "Active" and has_company_mailbox(doc, settings):
+		frappe.enqueue(
+			"reyal_core.mailbox.recovery_email_job",
+			employee=doc.name,
+			enqueue_after_commit=True,
+		)
+
+
+def recovery_email_job(employee):
+	try:
+		set_recovery_email(employee)
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error(title=f"Company mailbox recovery email failed for {employee}")
+		frappe.get_doc("Employee", employee).add_comment(
+			"Info",
+			_(
+				"The company mailbox's password reset address could not be updated. To retry, clear Personal Email and save, then enter it again and save."
+			),
+		)
+		frappe.db.commit()
+
+
+def set_recovery_email(employee):
+	"""Point an active employee's mailbox password reset at their Personal Email."""
+	settings = get_settings()
+	doc = frappe.get_doc("Employee", employee)
+	if not (settings and doc.status == "Active" and has_company_mailbox(doc, settings)):
+		return
+	address = doc.company_email.lower()
+	action, existing = recovery_change(reset_methods(address), doc.personal_email, settings.domain)
+	if action == "save":
+		target = doc.personal_email.strip().lower()
+		if existing and existing.lower() != target:
+			# Purelymail answers "Reset method not found" when existingTarget names a different
+			# address, so add the new method before removing the old one.
+			save_recovery_method(address, target)
+			purelymail("deletePasswordReset", {"userName": address, "target": existing})
+		else:
+			save_recovery_method(address, target, existing=existing)
+		message = _("Password reset for {0} now goes to {1}.").format(address, target)
+	elif action == "remove":
+		purelymail("deletePasswordReset", {"userName": address, "target": existing})
+		message = _("Password reset for {0} is off: the employee has no Personal Email.").format(address)
+	elif action == "skip":
+		message = _(
+			"Password reset for {0} was not changed: the Personal Email is on {1}, so the reset link would go to the mailbox itself."
+		).format(address, settings.domain)
+	else:
+		return
+	doc.add_comment("Info", message)
 
 
 # Close
