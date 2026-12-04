@@ -137,3 +137,36 @@ def test_close_needs_a_manager_or_fallback(monkeypatch):
 
 	with pytest.raises(ValidationError):
 		mailbox.forward_address(Doc(reports_to=None), Doc(domain="reyal.email", fallback=""))
+
+
+def ours(target, allow_mfa_reset=False):
+	return {
+		"type": "email",
+		"target": target,
+		"description": "Personal email",
+		"allowMfaReset": allow_mfa_reset,
+	}
+
+
+def test_closing_a_mailbox_removes_its_reset_methods(monkeypatch):
+	mailbox = load_mailbox(monkeypatch)
+	calls = []
+	leaver = employee(name="HC-9", status="Left", company_email="jane.d@reyal.email", personal_email=None)
+	leaver.add_comment = lambda *args: None
+	monkeypatch.setattr(mailbox, "get_settings", lambda: SETTINGS)
+	monkeypatch.setattr(mailbox.frappe, "get_doc", lambda doctype, name: leaver, raising=False)
+	monkeypatch.setattr(mailbox, "forward_address", lambda doc, settings: "phylis.m@reyal.email")
+
+	def purelymail(method, payload):
+		calls.append((method, payload.get("target")))
+		if method == "listPasswordReset":
+			return {"users": [ours("jane@gmail.com"), {"target": "jane@yahoo.com", "description": "Backup"}]}
+		return {"rules": []} if method == "listRoutingRules" else {}
+
+	monkeypatch.setattr(mailbox, "purelymail", purelymail)
+
+	mailbox.close_mailbox("HC-9")
+
+	assert ("deletePasswordReset", "jane@gmail.com") in calls
+	assert ("deletePasswordReset", "jane@yahoo.com") in calls
+	assert calls.index(("modifyUser", None)) < calls.index(("deletePasswordReset", "jane@gmail.com"))
