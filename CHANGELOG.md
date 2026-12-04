@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog.
 
+## [0.0.31] - 2026-12-04
+
+### Fixed
+
+- Inbox Users can close, reopen, trash and mark as spam the emails in their own accounts. Before, Frappe needed write permission on Communication for these and showed Not permitted. Only the status changes; the rest of the email stays read-only
+
 ## [0.0.30] - 2026-12-04
 
 ### Added
