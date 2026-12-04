@@ -4,7 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog.
 
-## [Unreleased]
+## [0.0.29] - 2026-12-04
+
+### Added
+
+- Pull requests are reviewed automatically (`pr-review.yml`). The workflow needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret and the Claude GitHub app
 
 ### Changed
 
