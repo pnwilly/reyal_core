@@ -322,13 +322,13 @@ test("each document type starts its own row, its documents comma-separated", () 
 			timeline_links: [
 				{ link_doctype: "Customer", link_name: "C1", link_title: "Northwind" },
 				{ link_doctype: "Supplier", link_name: "S1", link_title: "Acme" },
-				{ link_doctype: "Customer", link_name: "C2", link_title: "Hotel Cavallino" },
+				{ link_doctype: "Customer", link_name: "C2", link_title: "Lakeside Hotel" },
 			],
 		},
 		false
 	);
 
-	assert.deepEqual(link_rows(html), ["Customer Northwind, Hotel Cavallino", "Supplier Acme"]);
+	assert.deepEqual(link_rows(html), ["Customer Northwind, Lakeside Hotel", "Supplier Acme"]);
 	assert.equal(communication.link_groups([]).length, 0);
 });
 
@@ -340,32 +340,32 @@ test("the reference leads and shares a row with documents of its type; Edit ends
 			reference_name: "C1",
 			timeline_links: [
 				{ link_doctype: "Supplier", link_name: "S1", link_title: "Acme" },
-				{ link_doctype: "Customer", link_name: "C2", link_title: "Hotel Cavallino" },
+				{ link_doctype: "Customer", link_name: "C2", link_title: "Lakeside Hotel" },
 			],
 		},
 		true,
 		{ reference_title: "Northwind" }
 	);
 
-	assert.deepEqual(link_rows(html), ["Customer Northwind, Hotel Cavallino", "Supplier Acme Edit"]);
+	assert.deepEqual(link_rows(html), ["Customer Northwind, Lakeside Hotel", "Supplier Acme Edit"]);
 	assert.equal(html.match(/Linked to/g).length, 1);
 });
 
 test("email contacts keep the stored name and addresses, not short names", () => {
 	const { communication } = load();
-	const short_names = { "jane@reyal.biz": "Jane D.", "patrick@reyal.biz": "Patrick O." };
+	const short_names = { "jane@staff.example": "Jane D.", "sam@staff.example": "Sam O." };
 	const html = communication.header_html(
 		{
-			sender: "jane@reyal.biz",
+			sender: "jane@staff.example",
 			sender_full_name: "Jane Wanjiru Doe",
-			recipients: "patrick@reyal.biz, client@example.com",
+			recipients: "sam@staff.example, client@example.com",
 		},
 		{ short_names }
 	);
 
 	assert.match(html, /reyal-email-name">Jane Wanjiru Doe</);
-	assert.match(html, /To<\/span><span class="reyal-email-value">patrick@reyal.biz, client@example.com/);
-	assert.doesNotMatch(html, /Jane D\.|Patrick O\./);
+	assert.match(html, /To<\/span><span class="reyal-email-value">sam@staff.example, client@example.com/);
+	assert.doesNotMatch(html, /Jane D\.|Sam O\./);
 });
 
 test("without short names the sender falls back to the stored full name", () => {
@@ -379,14 +379,14 @@ test("without short names the sender falls back to the stored full name", () => 
 
 test("linked users show their Reyal short name", () => {
 	const { communication } = load();
-	const short_names = { administrator: "Admin", "jane@reyal.biz": "Jane D." };
+	const short_names = { administrator: "Admin", "jane@staff.example": "Jane D." };
 	const html = communication.links_html(
 		{
 			reference_doctype: "User",
 			reference_name: "Administrator",
 			timeline_links: [
-				{ link_doctype: "User", link_name: "jane@reyal.biz", link_title: "Jane Wanjiru Doe" },
-				{ link_doctype: "Supplier", link_name: "jane@reyal.biz", link_title: "Jane Supplies" },
+				{ link_doctype: "User", link_name: "jane@staff.example", link_title: "Jane Wanjiru Doe" },
+				{ link_doctype: "Supplier", link_name: "jane@staff.example", link_title: "Jane Supplies" },
 			],
 		},
 		false,
@@ -410,24 +410,24 @@ test("addressed contacts show their saved name; no Contact appears under Linked 
 	const doc = {
 		sender: "amara@northwind.example",
 		sender_full_name: "Amara Okafor",
-		recipients: "Patrick@Reyal.biz, outsider@example.com",
+		recipients: "Sam@Staff.example, outsider@example.com",
 		reference_doctype: "Supplier",
 		reference_name: "S1",
 		timeline_links: [
 			{ link_doctype: "Contact", link_name: "Amara", link_title: "Amara" },
-			{ link_doctype: "Contact", link_name: "Patrick Willy", link_title: "Patrick Willy" },
+			{ link_doctype: "Contact", link_name: "Sam Kariuki", link_title: "Sam Kariuki" },
 			{ link_doctype: "Contact", link_name: "Board", link_title: "Board <Members>" },
-			{ link_doctype: "Customer", link_name: "C1", link_title: "Hotel Cavallino" },
+			{ link_doctype: "Customer", link_name: "C1", link_title: "Lakeside Hotel" },
 		],
 	};
-	const contacts = { "amara@northwind.example": "Amara", "patrick@reyal.biz": "Patrick Willy" };
+	const contacts = { "amara@northwind.example": "Amara", "sam@staff.example": "Sam Kariuki" };
 	const html = communication.header_html(doc, { contacts });
 	const links = link_rows(communication.links_html(doc, false));
 
 	assert.match(html, /reyal-email-name"><a class="reyal-email-link" href="\/desk\/Contact\/Amara" title="amara@northwind.example">Amara<\/a>/);
-	assert.match(html, /title="Patrick@Reyal.biz">Patrick Willy<\/a>, outsider@example.com/);
+	assert.match(html, /title="Sam@Staff.example">Sam Kariuki<\/a>, outsider@example.com/);
 	assert.doesNotMatch(html, /Amara Okafor/);
-	assert.deepEqual(links, ["Supplier S1", "Customer Hotel Cavallino"]);
+	assert.deepEqual(links, ["Supplier S1", "Customer Lakeside Hotel"]);
 });
 
 test("each header line keeps its value in its own column so wrapped lines indent", () => {

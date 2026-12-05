@@ -13,15 +13,15 @@ class FakeDoc(dict):
 
 
 USERS = [
-	{"name": "jane@reyal.biz", "full_name": "Jane Wanjiru Doe", "custom_short_name": "Jane D."},
-	{"name": "Patrick@reyal.biz", "full_name": "Patrick Otieno", "custom_short_name": None},
+	{"name": "jane@staff.example", "full_name": "Jane Wanjiru Doe", "custom_short_name": "Jane D."},
+	{"name": "Sam@staff.example", "full_name": "Sam Otieno", "custom_short_name": None},
 	{"name": "Administrator", "full_name": "Administrator", "custom_short_name": "Admin"},
 ]
 
 CONTACT_EMAILS = [
 	{"parent": "Amara", "email_id": "amara@northwind.example"},
 	{"parent": "Amara", "email_id": "amara.o@northwind.example"},
-	{"parent": "Patrick Willy", "email_id": "Patrick@reyal.biz"},
+	{"parent": "Sam Kariuki", "email_id": "Sam@staff.example"},
 	{"parent": "Unlinked", "email_id": "unlinked@example.com"},
 ]
 
@@ -62,15 +62,15 @@ def test_addressed_contacts_match_linked_contacts_by_address(monkeypatch):
 	communication, calls = load_communication(monkeypatch)
 	doc = FakeDoc(
 		sender="Amara Okafor <AMARA@northwind.example>",
-		recipients="patrick@reyal.biz, unlinked@example.com",
-		timeline_links=[link("Contact", "Amara"), link("Contact", "Patrick Willy"), link("Supplier", "S1")],
+		recipients="sam@staff.example, unlinked@example.com",
+		timeline_links=[link("Contact", "Amara"), link("Contact", "Sam Kariuki"), link("Supplier", "S1")],
 	)
 
 	assert communication.get_addressed_contacts(doc) == {
 		"amara@northwind.example": "Amara",
-		"patrick@reyal.biz": "Patrick Willy",
+		"sam@staff.example": "Sam Kariuki",
 	}
-	assert calls[0][1]["parent"] == ("in", ["Amara", "Patrick Willy"])
+	assert calls[0][1]["parent"] == ("in", ["Amara", "Sam Kariuki"])
 
 
 def test_addressed_contacts_skip_the_query_without_linked_contacts(monkeypatch):
@@ -87,23 +87,23 @@ def test_short_names_cover_the_reference_and_timeline_users(monkeypatch):
 		reference_doctype="User",
 		reference_name="Administrator",
 		timeline_links=[
-			link("User", "jane@reyal.biz"),
-			link("User", "Patrick@reyal.biz"),
+			link("User", "jane@staff.example"),
+			link("User", "Sam@staff.example"),
 			link("Supplier", "Acme"),
 		],
 	)
 
 	assert communication.get_short_names(doc) == {
 		"administrator": "Admin",
-		"jane@reyal.biz": "Jane D.",
-		"patrick@reyal.biz": "Patrick Otieno",
+		"jane@staff.example": "Jane D.",
+		"sam@staff.example": "Sam Otieno",
 	}
-	assert calls[0][1] == {"name": ("in", ["Administrator", "Patrick@reyal.biz", "jane@reyal.biz"])}
+	assert calls[0][1] == {"name": ("in", ["Administrator", "Sam@staff.example", "jane@staff.example"])}
 
 
 def test_short_names_ignore_addresses(monkeypatch):
 	communication, calls = load_communication(monkeypatch)
-	doc = FakeDoc(sender="jane@reyal.biz", recipients="Administrator")
+	doc = FakeDoc(sender="jane@staff.example", recipients="Administrator")
 
 	assert communication.get_short_names(doc) == {}
 	assert calls == []
@@ -116,7 +116,7 @@ def test_onload_sends_names_only_for_email(monkeypatch):
 		communication_medium="Email",
 		sender="amara@northwind.example",
 		reference_doctype="User",
-		reference_name="jane@reyal.biz",
+		reference_name="jane@staff.example",
 		timeline_links=links,
 	)
 	phone = FakeDoc(communication_medium="Phone", sender="amara@northwind.example", timeline_links=links)
@@ -125,7 +125,7 @@ def test_onload_sends_names_only_for_email(monkeypatch):
 
 	assert email["__onload"] == {
 		"contacts": {"amara@northwind.example": "Amara"},
-		"short_names": {"jane@reyal.biz": "Jane D."},
+		"short_names": {"jane@staff.example": "Jane D."},
 		"reference_title": None,
 	}
 	assert "__onload" not in phone
@@ -142,7 +142,9 @@ def test_reference_title_only_when_it_differs_from_the_name(monkeypatch):
 		is None
 	)
 	assert (
-		communication.get_reference_title(FakeDoc(reference_doctype="User", reference_name="jane@reyal.biz"))
+		communication.get_reference_title(
+			FakeDoc(reference_doctype="User", reference_name="jane@staff.example")
+		)
 		is None
 	)
 	assert communication.get_reference_title(FakeDoc()) is None
