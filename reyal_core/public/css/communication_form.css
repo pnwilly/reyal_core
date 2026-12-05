@@ -285,10 +285,19 @@
 	height: auto;
 }
 
-.reyal-email-view [data-fieldname="content"] .ql-editor.read-mode table {
-	display: block;
-	max-width: 100%;
+/* A wide email scrolls sideways inside the message rather than widening the page. */
+.reyal-email-view [data-fieldname="content"] .ql-editor.read-mode {
 	overflow-x: auto;
+}
+
+/* Emails lay out with nested tables; Frappe's editor rule outlines every cell, so drop it and keep only
+   borders the email sets itself, inline or with a border attribute. */
+.reyal-email-view [data-fieldname="content"] .ql-editor.read-mode td {
+	border: none;
+}
+
+.reyal-email-view [data-fieldname="content"] .ql-editor.read-mode table[border]:not([border="0"]) td {
+	border: 1px solid var(--border-color);
 }
 
 .reyal-email-view [data-fieldname="content"] .ql-editor.read-mode blockquote {
