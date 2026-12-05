@@ -11,6 +11,57 @@ def add_names(doc, method=None):
 	doc.set_onload("reference_title", get_reference_title(doc))
 
 
+def drop_company_email_links(doc, method=None):
+	"""Keep a company's own email address from linking the email to its Contact and that Contact's parties.
+
+	Frappe links every addressed Contact and the documents it links to, so mail to a company's own address
+	was tagged with the internal customer whose Contact holds that address. Links that the other
+	addresses or the reference bring are kept.
+	"""
+	if doc.communication_medium != "Email" or not doc.get("timeline_links"):
+		return
+	addressed = get_addressed_emails(doc)
+	company_emails = addressed & get_company_emails()
+	if not company_emails:
+		return
+	stray = get_contact_links(company_emails) - get_contact_links(addressed - company_emails)
+	stray.discard((doc.reference_doctype, doc.reference_name))
+	doc.set(
+		"timeline_links",
+		[row for row in doc.timeline_links if (row.link_doctype, row.link_name) not in stray],
+	)
+
+
+def get_company_emails() -> set[str]:
+	"""Lowercased emails set on Company records."""
+	return {
+		email.lower() for email in frappe.get_all("Company", filters={"email": ("is", "set")}, pluck="email")
+	}
+
+
+def get_contact_links(emails: set[str]) -> set[tuple[str, str]]:
+	"""The Contacts holding these emails, and the documents those Contacts link to."""
+	if not emails:
+		return set()
+	contacts = set(
+		frappe.get_all(
+			"Contact Email",
+			filters={"parenttype": "Contact", "email_id": ("in", sorted(emails))},
+			pluck="parent",
+		)
+	)
+	if not contacts:
+		return set()
+	rows = frappe.get_all(
+		"Dynamic Link",
+		filters={"parenttype": "Contact", "parent": ("in", sorted(contacts))},
+		fields=["link_doctype", "link_name"],
+	)
+	return {("Contact", contact) for contact in contacts} | {
+		(row.link_doctype, row.link_name) for row in rows
+	}
+
+
 def get_addressed_contacts(doc) -> dict[str, str]:
 	"""Map each lowercased address on the From, To, Cc and Bcc lines to its linked Contact."""
 	emails = get_addressed_emails(doc)

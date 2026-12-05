@@ -81,6 +81,7 @@ doc_events = {
 	},
 	"Communication": {
 		"onload": "reyal_core.communication.add_names",
+		"validate": "reyal_core.communication.drop_company_email_links",
 	},
 	"Employee": {
 		"onload": "reyal_core.mailbox.add_mailbox_actions",

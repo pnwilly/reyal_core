@@ -146,3 +146,76 @@ def test_reference_title_only_when_it_differs_from_the_name(monkeypatch):
 		is None
 	)
 	assert communication.get_reference_title(FakeDoc()) is None
+
+
+def load_link_filter(monkeypatch, company_emails=("info@lakeside.example",)):
+	"""Load communication with a fake frappe holding the hotel's own Contact and a booking site's."""
+	contact_emails = {"info@lakeside.example": "Info Lakeside", "noreply@bookings.example": "Noreply"}
+	contact_links = {"Info Lakeside": [("Customer", "C0002")], "Noreply": [("Supplier", "S0003")]}
+
+	def get_all(doctype, filters=None, fields=None, pluck=None, order_by=None):
+		if doctype == "Company":
+			return list(company_emails)
+		if doctype == "Contact Email":
+			return [contact_emails[email] for email in filters["email_id"][1] if email in contact_emails]
+		rows = [link for contact in filters["parent"][1] for link in contact_links.get(contact, [])]
+		return [SimpleNamespace(link_doctype=doctype, link_name=name) for doctype, name in rows]
+
+	communication, _ = load_communication(monkeypatch)
+	communication.frappe.get_all = get_all
+	return communication
+
+
+def booking_email(**fields):
+	links = [
+		link("Contact", "Info Lakeside"),
+		link("Contact", "Noreply"),
+		link("Customer", "C0002"),
+		link("Supplier", "S0003"),
+	]
+	doc = FakeDoc(
+		communication_medium="Email",
+		sender="noreply@bookings.example",
+		recipients="info@lakeside.example",
+		timeline_links=links,
+		**fields,
+	)
+	doc.set = lambda fieldname, value: doc.__setitem__(fieldname, value)
+	return doc
+
+
+def linked(doc):
+	return [(row.link_doctype, row.link_name) for row in doc.timeline_links]
+
+
+def test_company_email_does_not_link_its_contact_or_party(monkeypatch):
+	communication = load_link_filter(monkeypatch)
+	doc = booking_email()
+	communication.drop_company_email_links(doc)
+
+	assert linked(doc) == [("Contact", "Noreply"), ("Supplier", "S0003")]
+
+
+def test_reference_link_is_kept_even_when_the_company_email_brings_it(monkeypatch):
+	communication = load_link_filter(monkeypatch)
+	doc = booking_email(reference_doctype="Customer", reference_name="C0002")
+	communication.drop_company_email_links(doc)
+
+	assert ("Customer", "C0002") in linked(doc)
+
+
+def test_links_stay_when_no_company_email_is_addressed(monkeypatch):
+	communication = load_link_filter(monkeypatch, company_emails=("accounts@other.example",))
+	doc = booking_email()
+	communication.drop_company_email_links(doc)
+
+	assert len(doc.timeline_links) == 4
+
+
+def test_link_filter_ignores_other_mediums(monkeypatch):
+	communication = load_link_filter(monkeypatch)
+	doc = booking_email()
+	doc["communication_medium"] = "Phone"
+	communication.drop_company_email_links(doc)
+
+	assert len(doc.timeline_links) == 4

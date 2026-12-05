@@ -2,3 +2,4 @@
 
 [post_model_sync]
 reyal_core.patches.set_mailbox_recovery_emails
+reyal_core.patches.drop_company_email_links
