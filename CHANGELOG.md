@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog.
 
+## [Unreleased]
+
+### Fixed
+
+- Email bodies no longer show a box around every layout table cell; borders the email sets itself still show
+
 ## [0.0.31] - 2026-12-04
 
 ### Fixed
