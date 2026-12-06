@@ -215,6 +215,7 @@ test("refresh hides the stock sections only in the email view", () => {
 
 	assert.equal(toggled[0][1], true);
 	assert.ok(toggled[0][0].includes("timeline_links_sections"));
+	for (const field of ["subject", "sender", "recipients", "cc", "bcc"]) assert.ok(toggled[0][0].includes(field));
 });
 
 test("email view drops the reference toolbar button that Linked to replaces", () => {

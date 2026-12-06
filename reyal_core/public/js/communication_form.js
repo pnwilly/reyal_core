@@ -10,6 +10,9 @@ reyal_core.communication.STOCK_SECTIONS = [
 	"timeline_links_sections",
 ];
 
+/** Fields the email header shows, hidden by name so a site's own layout cannot show them twice. */
+reyal_core.communication.HEADER_FIELDS = ["subject", "sender", "recipients", "cc", "bcc"];
+
 reyal_core.communication.FAILED_DELIVERY = [
 	"Bounced",
 	"Soft-Bounced",
@@ -303,6 +306,7 @@ frappe.ui.form.on("Communication", {
 			set_sidebar_details,
 			bind_timeline_fold,
 			STOCK_SECTIONS,
+			HEADER_FIELDS,
 		} = reyal_core.communication;
 		const email_view = is_email_view(frm);
 		const direction = email_view ? frm.doc.sent_or_received : null;
@@ -312,7 +316,7 @@ frappe.ui.form.on("Communication", {
 			.toggleClass("reyal-email-received", direction === "Received");
 		if (!frm.is_new()) set_medium_crumb(frm.page, frm.doc.communication_medium);
 		set_direction(frm.page, direction);
-		frm.toggle_display(STOCK_SECTIONS, !email_view);
+		frm.toggle_display([...STOCK_SECTIONS, ...HEADER_FIELDS], !email_view);
 		frm.layout.wrapper.find(".reyal-email-subject, .reyal-email-header, .reyal-email-details").remove();
 		if (email_view) render(frm);
 		set_sidebar_details(frm, email_view);
