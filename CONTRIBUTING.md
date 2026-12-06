@@ -102,7 +102,14 @@ Git history is permanent: a leak that reaches a version branch can only be fixed
 
 ## Versioning and Releases
 
-- Bump `reyal_core/__init__.py` (`__version__`) with each PR.
+- Release in batches, not with every PR. A PR adds its notes to `CHANGELOG.md` under `## [Unreleased]`.
+- Before a PR merges, add `bump: version X` as its last commit when any of these holds, counting the PR's own changes:
+  - about 200 changed lines of code since the last tag, not counting `tests/` and Markdown
+  - a patch added to `patches.txt` since the last tag, since it only runs on migrate
+  - a fix someone is waiting for in production
+  - the end of the working day, with anything unreleased
+- The bump commit sets `__version__` in `reyal_core/__init__.py` and renames `## [Unreleased]` to `## [X] - <date>`.
+- The Quality check's summary reports the code lines, new patches and commits since the last tag, and whether a release is due.
 - Use each version number once across both branches: check `git tag` and both branches' `CHANGELOG.md` before bumping, so a `v15` fix never reuses a number already taken on `v16`.
 - Keep `CHANGELOG.md` updated.
 - After merge to a version branch, tag the release from it:
