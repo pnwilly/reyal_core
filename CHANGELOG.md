@@ -8,6 +8,8 @@ The format is based on Keep a Changelog.
 
 ### Fixed
 
+- From, To, Cc and Bcc no longer show a second time under the email header on sites whose Communication layout was rearranged. A patch drops Communication's saved field order and hand-added section and column breaks
+
 - An email to or from a company's own address no longer links the Contact holding that address or the customer or supplier it belongs to. A patch removes these links from existing emails
 - Email bodies no longer show a box around every layout table cell; borders the email sets itself still show
 
