@@ -25,12 +25,17 @@ CONTACT_EMAILS = [
 	{"parent": "Unlinked", "email_id": "unlinked@example.com"},
 ]
 
+COMPANIES = [{"name": "Lakeside Hotel", "email": "Info@Lakeside.example"}]
+
 
 def load_communication(monkeypatch):
 	calls = []
 
 	def get_all(doctype, filters, fields, order_by=None):
 		calls.append((doctype, filters))
+		if doctype == "Company":
+			emails = filters["email"][1]
+			return [SimpleNamespace(**row) for row in COMPANIES if row["email"].lower() in emails]
 		names = filters.get("name", filters.get("parent"))[1]
 		rows = USERS if doctype == "User" else CONTACT_EMAILS
 		key = "name" if doctype == "User" else "parent"
@@ -125,10 +130,19 @@ def test_onload_sends_names_only_for_email(monkeypatch):
 
 	assert email["__onload"] == {
 		"contacts": {"amara@northwind.example": "Amara"},
+		"companies": {},
 		"short_names": {"jane@staff.example": "Jane D."},
 		"reference_title": None,
 	}
 	assert "__onload" not in phone
+
+
+def test_addressed_companies_match_company_emails_case_blind(monkeypatch):
+	communication, calls = load_communication(monkeypatch)
+	doc = FakeDoc(sender="amara@northwind.example", recipients="Lakeside Hotel <info@lakeside.example>")
+
+	assert communication.get_addressed_companies(doc) == {"info@lakeside.example": "Lakeside Hotel"}
+	assert calls[0] == ("Company", {"email": ("in", ["amara@northwind.example", "info@lakeside.example"])})
 
 
 def test_reference_title_only_when_it_differs_from_the_name(monkeypatch):

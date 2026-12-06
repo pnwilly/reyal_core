@@ -66,30 +66,44 @@ reyal_core.communication.contact_of = (doc, address, contacts) => {
 	return { name, title: row?.link_title || name };
 };
 
-/** A Contact's saved name linking to it, with the address on hover; other addresses as written. */
-reyal_core.communication.person_html = (doc, address, contacts) => {
+/** The name written before an address, as in `Jane Doe <jane@example.com>`. */
+reyal_core.communication.display_name_of = (address) =>
+	address.match(/^\s*"?([^"<]*?)"?\s*</)?.[1].trim() || "";
+
+/**
+ * One address as a name with the address on hover: a company's own address as the Company, a linked
+ * Contact by its saved name, otherwise the name written with it. A bare address shows as written.
+ */
+reyal_core.communication.person_html = (doc, address, contacts, companies = {}) => {
+	const { email_of, contact_of, display_name_of } = reyal_core.communication;
 	const escape = frappe.utils.escape_html;
-	const contact = reyal_core.communication.contact_of(doc, address, contacts);
-	if (!contact) return escape(address);
-	const href = escape(frappe.utils.get_form_link("Contact", contact.name));
-	return `<a class="reyal-email-link" href="${href}" title="${escape(address)}">${escape(contact.title)}</a>`;
+	const email = email_of(address);
+	const link = (doctype, name, title) =>
+		`<a class="reyal-email-link" href="${escape(frappe.utils.get_form_link(doctype, name))}" title="${escape(email)}">${escape(title)}</a>`;
+	if (companies[email]) return link("Company", companies[email], companies[email]);
+	const contact = contact_of(doc, address, contacts);
+	if (contact) return link("Contact", contact.name, contact.title);
+	const name = display_name_of(address);
+	return name ? `<span title="${escape(email)}">${escape(name)}</span>` : escape(address);
 };
 
-reyal_core.communication.addresses_html = (doc, text, contacts = {}) =>
+reyal_core.communication.addresses_html = (doc, text, contacts = {}, companies = {}) =>
 	frappe.utils
 		.split_emails(text)
-		.map((address) => reyal_core.communication.person_html(doc, address, contacts))
+		.map((address) => reyal_core.communication.person_html(doc, address, contacts, companies))
 		.join(", ");
 
-reyal_core.communication.sender_html = (doc, contacts = {}) => {
+reyal_core.communication.sender_html = (doc, contacts = {}, companies = {}) => {
+	const { contact_of, email_of, person_html } = reyal_core.communication;
 	const escape = frappe.utils.escape_html;
-	const contact = doc.sender && reyal_core.communication.contact_of(doc, doc.sender, contacts);
-	const name = contact?.title || doc.sender_full_name || doc.sender || __("Unknown sender");
+	const company = doc.sender && companies[email_of(doc.sender)];
+	const contact = doc.sender && contact_of(doc, doc.sender, contacts);
+	const name = company || contact?.title || doc.sender_full_name || doc.sender || __("Unknown sender");
 	const address = doc.sender && doc.sender !== name ? doc.sender : "";
 	const avatar = doc.user
 		? frappe.avatar(doc.user, "avatar-medium")
 		: frappe.get_avatar("avatar-medium", name);
-	const name_html = contact ? reyal_core.communication.person_html(doc, doc.sender, contacts) : escape(name);
+	const name_html = company || contact ? person_html(doc, doc.sender, contacts, companies) : escape(name);
 	return { avatar, name: name_html, address: escape(address) };
 };
 
@@ -154,24 +168,27 @@ reyal_core.communication.links_html = (
 		? [{ link_doctype: doc.reference_doctype, link_name: doc.reference_name, link_title: reference_title }]
 		: [];
 	const groups = link_groups([...reference, ...other_links(doc)], short_names);
-	if (!groups.length && !can_edit) return "";
+	if (!groups.length) {
+		return can_edit
+			? `<a class="reyal-email-edit-links reyal-email-add-link">+ ${__("Link to document")}</a>`
+			: "";
+	}
 	const edit = can_edit ? ` <a class="reyal-email-edit-links">${__("Edit")}</a>` : "";
 	const rows = groups.map(([doctype, items], index) =>
 		link_row_html(doctype, items.join(", ") + (index === groups.length - 1 ? edit : ""))
 	);
-	const body = rows.join("") || `<span class="text-muted">${__("None")}</span>${edit}`;
-	return line_html(__("Linked to"), body);
+	return line_html(__("Linked to"), rows.join(""));
 };
 
 reyal_core.communication.header_html = (
 	doc,
-	{ can_edit = false, short_names = {}, contacts = {}, reference_title = null } = {}
+	{ can_edit = false, short_names = {}, contacts = {}, companies = {}, reference_title = null } = {}
 ) => {
 	const { addresses_html, sender_html, chips_html, links_html } = reyal_core.communication;
-	const sender = sender_html(doc, contacts);
+	const sender = sender_html(doc, contacts, companies);
 	const line = (label, text) =>
 		text
-			? reyal_core.communication.line_html(label, addresses_html(doc, text, contacts))
+			? reyal_core.communication.line_html(label, addresses_html(doc, text, contacts, companies))
 			: "";
 	const date = reyal_core.communication.date_html(doc);
 	return `<div class="reyal-email-header">
@@ -182,9 +199,9 @@ reyal_core.communication.header_html = (
 					<span class="reyal-email-name">${sender.name}</span>
 					${sender.address ? `<span class="reyal-email-address">&lt;${sender.address}&gt;</span>` : ""}
 				</div>
-				${line(__("To"), doc.recipients)}
-				${line(__("Cc"), doc.cc)}
-				${line(__("Bcc"), doc.bcc)}
+				${line(__("to"), doc.recipients)}
+				${line(__("cc"), doc.cc)}
+				${line(__("bcc"), doc.bcc)}
 			</div>
 			${date}
 		</div>
@@ -285,6 +302,7 @@ reyal_core.communication.render = (frm) => {
 			can_edit: frm.has_perm("write"),
 			short_names: frm.doc.__onload?.short_names || {},
 			contacts: frm.doc.__onload?.contacts || {},
+			companies: frm.doc.__onload?.companies || {},
 			reference_title: frm.doc.__onload?.reference_title,
 		})
 	);

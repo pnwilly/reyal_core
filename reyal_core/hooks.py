@@ -14,7 +14,7 @@ app_include_js = [
 ]
 app_include_css = [
 	"/assets/reyal_core/css/notification_row_delete_v5.css?v=20261111_02",
-	"/assets/reyal_core/css/communication_form.css?v=20261205_01",
+	"/assets/reyal_core/css/communication_form.css?v=20261206_01",
 ]
 doctype_js = {
 	"Communication": "public/js/communication_form.js",

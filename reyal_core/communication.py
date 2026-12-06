@@ -3,10 +3,11 @@ from frappe.utils import extract_email_id, split_emails
 
 
 def add_names(doc, method=None):
-	"""Send the names an email form shows: addressed contacts, linked users and the reference title."""
+	"""Send the names an email form shows: addressed contacts and companies, linked users and the reference title."""
 	if doc.communication_medium != "Email":
 		return
 	doc.set_onload("contacts", get_addressed_contacts(doc))
+	doc.set_onload("companies", get_addressed_companies(doc))
 	doc.set_onload("short_names", get_short_names(doc))
 	doc.set_onload("reference_title", get_reference_title(doc))
 
@@ -120,6 +121,15 @@ def get_addressed_emails(doc) -> set[str]:
 	emails = {extract_email_id(address).lower() for address in addresses if address}
 	emails.discard("")
 	return emails
+
+
+def get_addressed_companies(doc) -> dict[str, str]:
+	"""Companies whose own email address is on the From, To, Cc or Bcc line, by lowercased address."""
+	emails = get_addressed_emails(doc)
+	if not emails:
+		return {}
+	rows = frappe.get_all("Company", filters={"email": ("in", sorted(emails))}, fields=["name", "email"])
+	return {row.email.lower(): row.name for row in rows}
 
 
 def get_linked_names(doc, doctype: str) -> set[str]:

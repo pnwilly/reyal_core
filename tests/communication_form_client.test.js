@@ -99,9 +99,9 @@ test("header shows sender, recipients and date; the subject has its own pinned l
 	);
 	assert.match(html, /Jane Doe/);
 	assert.match(html, /&lt;jane@example.com&gt;/);
-	assert.match(html, /To<\/span><span class="reyal-email-value">a@example.com, b@example.com/);
-	assert.match(html, /Cc<\/span><span class="reyal-email-value">c@example.com/);
-	assert.doesNotMatch(html, /Bcc/);
+	assert.match(html, /to<\/span><span class="reyal-email-value">a@example.com, b@example.com/);
+	assert.match(html, /cc<\/span><span class="reyal-email-value">c@example.com/);
+	assert.doesNotMatch(html, /bcc/i);
 	assert.match(html, /2026-11-19 10:00:00 as DD-MM-YYYY HH:mm\s*</);
 	assert.match(html, /data-timestamp="2026-11-19 10:00:00"/);
 	assert.match(html, />2 h ago</);
@@ -177,11 +177,12 @@ test("links show the reference and other timeline links once", () => {
 	assert.doesNotMatch(html, /reyal-email-edit-links/);
 });
 
-test("editors get a links line with Edit even without links", () => {
+test("without links editors get one Link to document action and readers get nothing", () => {
 	const { communication } = load();
 	const html = communication.links_html({}, true);
 
-	assert.match(html, /reyal-email-value"><span class="text-muted">None<\/span> <a class="reyal-email-edit-links">Edit<\/a>/);
+	assert.equal(html, '<a class="reyal-email-edit-links reyal-email-add-link">+ Link to document</a>');
+	assert.doesNotMatch(html, /Linked to|None/);
 	assert.equal(communication.links_html({}, false), "");
 });
 
@@ -365,7 +366,7 @@ test("email contacts keep the stored name and addresses, not short names", () =>
 	);
 
 	assert.match(html, /reyal-email-name">Jane Wanjiru Doe</);
-	assert.match(html, /To<\/span><span class="reyal-email-value">sam@staff.example, client@example.com/);
+	assert.match(html, /to<\/span><span class="reyal-email-value">sam@staff.example, client@example.com/);
 	assert.doesNotMatch(html, /Jane D\.|Sam O\./);
 });
 
@@ -426,7 +427,7 @@ test("addressed contacts show their saved name; no Contact appears under Linked 
 	const links = link_rows(communication.links_html(doc, false));
 
 	assert.match(html, /reyal-email-name"><a class="reyal-email-link" href="\/desk\/Contact\/Amara" title="amara@northwind.example">Amara<\/a>/);
-	assert.match(html, /title="Sam@Staff.example">Sam Kariuki<\/a>, outsider@example.com/);
+	assert.match(html, /title="sam@staff.example">Sam Kariuki<\/a>, outsider@example.com/);
 	assert.doesNotMatch(html, /Amara Okafor/);
 	assert.deepEqual(links, ["Supplier S1", "Customer Lakeside Hotel"]);
 });
@@ -627,4 +628,40 @@ test("Contacts never appear under Linked to, addressed or not", () => {
 	);
 
 	assert.deepEqual(link_rows(html), ["Project P1", "Supplier S1"]);
+});
+
+test("a company's own address shows the Company, linked, with the address on hover", () => {
+	const { communication } = load();
+	const companies = { "info@lakeside.example": "Lakeside Hotel" };
+	const html = communication.header_html(
+		{
+			sender: "guest@outside.example",
+			recipients: "LAKESIDE HOTEL <Info@Lakeside.example>",
+			timeline_links: [{ link_doctype: "Contact", link_name: "Info", link_title: "Info" }],
+		},
+		{ contacts: { "info@lakeside.example": "Info" }, companies }
+	);
+
+	assert.match(html, /to<\/span><span class="reyal-email-value"><a class="reyal-email-link" href="\/desk\/Company\/Lakeside Hotel" title="info@lakeside.example">Lakeside Hotel<\/a>/);
+	assert.doesNotMatch(html, /LAKESIDE HOTEL|&lt;Info@/);
+});
+
+test("a company sending shows the Company as the sender", () => {
+	const { communication } = load();
+	const sender = communication.sender_html(
+		{ sender: "info@lakeside.example", sender_full_name: "Front Desk" },
+		{},
+		{ "info@lakeside.example": "Lakeside Hotel" }
+	);
+
+	assert.match(sender.name, />Lakeside Hotel<\/a>/);
+	assert.equal(sender.address, "info@lakeside.example");
+});
+
+test("a written display name shows alone, with the address on hover", () => {
+	const { communication } = load();
+	const html = communication.addresses_html({}, '"Grace Mwangi" <grace@outside.example>, plain@example.com');
+
+	assert.equal(html, '<span title="grace@outside.example">Grace Mwangi</span>, plain@example.com');
+	assert.equal(communication.display_name_of("<x@example.com>"), "");
 });
