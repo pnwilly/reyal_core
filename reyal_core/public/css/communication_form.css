@@ -138,6 +138,10 @@
 	cursor: pointer;
 }
 
+.reyal-email-add-link {
+	margin-left: 0;
+}
+
 /* Its line runs edge to edge like the header's; the message section's own bottom line would double it. */
 .reyal-email-details {
 	padding: var(--padding-md) var(--padding-xl) var(--padding-lg);

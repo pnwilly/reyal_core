@@ -6,6 +6,10 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- The email header names a company's own address by its Company and a written display name by itself, each with the address on hover; the To, Cc and Bcc labels are lowercase, and an email with no links shows one "+ Link to document" action instead of "Linked to None"
+
 ### Fixed
 
 - From, To, Cc and Bcc no longer show a second time under the email header on sites whose Communication layout was rearranged. A patch drops Communication's saved field order and hand-added section and column breaks
