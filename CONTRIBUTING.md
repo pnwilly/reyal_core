@@ -112,15 +112,7 @@ Git history is permanent: a leak that reaches a version branch can only be fixed
 - The Quality check's summary reports the code lines, new patches and commits since the last tag, and whether a release is due.
 - Use each version number once across both branches: check `git tag` and both branches' `CHANGELOG.md` before bumping, so a `v15` fix never reuses a number already taken on `v16`.
 - Keep `CHANGELOG.md` updated.
-- After merge to a version branch, tag the release from it:
-
-```bash
-git checkout v16 && git pull origin v16
-git tag v<version>
-git push origin v<version>
-```
-
-Tag must match `__version__` prefixed with `v`.
+- When a push to `v15` or `v16` changes `__version__`, the Tag Release workflow tags that commit `v<version>`. It fails, without tagging, if the tag already exists on another commit.
 
 ## Deployment
 
