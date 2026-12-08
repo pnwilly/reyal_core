@@ -8,7 +8,7 @@ The format is based on Keep a Changelog.
 
 ### Added
 
-- After each migrate, System Managers get an alert listing new permission gaps: a doctype with customised permissions where no role can see a permission level its fields use, or where a standard rule the app ships above level 0 is missing. Frappe ignores an app's standard rules once a doctype's permissions are customised, so fields an upgrade adds at level 1 or higher can stay hidden without warning. Each gap is reported once, and again if it returns after being fixed
+- After each migrate, System Managers get an alert listing new permission gaps: a doctype with customised permissions where no role can see a permission level its fields use, or where a standard rule above level 0 from any installed app, such as Frappe or ERPNext, is missing. Frappe ignores the apps' standard rules once a doctype's permissions are customised, so fields an upgrade adds at level 1 or higher can stay hidden without warning. The first migrate reports every existing gap at once, including roles removed on purpose. Each gap is reported once, and again if it returns after being fixed. One failed alert does not stop the others or cause a repeat on the next migrate
 
 ## [0.0.32] - 2026-12-06
 

@@ -42,19 +42,25 @@ def get_permission_gaps():
 
 
 def notify_system_managers(gaps):
-	"""Send one alert listing the gaps to every enabled System Manager."""
+	"""Send one alert listing the gaps to every enabled System Manager.
+
+	A failed alert is logged per user, so the others still go out and the gaps count as reported.
+	"""
 	subject = f"{len(gaps)} new permission gap(s) after migrate"
 	content = "<br>".join(frappe.utils.escape_html(gap) for gap in gaps)
 	for user in _system_managers():
-		frappe.get_doc(
-			{
-				"doctype": "Notification Log",
-				"for_user": user,
-				"type": "Alert",
-				"subject": subject,
-				"email_content": content,
-			}
-		).insert(ignore_permissions=True)
+		try:
+			frappe.get_doc(
+				{
+					"doctype": "Notification Log",
+					"for_user": user,
+					"type": "Alert",
+					"subject": subject,
+					"email_content": content,
+				}
+			).insert(ignore_permissions=True)
+		except Exception:
+			frappe.log_error(title=f"Permission gap alert failed for {user}")
 
 
 def _readable_rules(doctype):
