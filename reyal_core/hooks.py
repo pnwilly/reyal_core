@@ -50,7 +50,10 @@ extend_doctype_class = {"Share Transfer": ["reyal_core.shares.ShareTransferFolio
 # Install / migrate hooks:
 
 after_install = "reyal_core.setup.install.after_install"
-after_migrate = "reyal_core.setup.install.after_install"
+after_migrate = [
+	"reyal_core.setup.install.after_install",
+	"reyal_core.permissions.report_permission_gaps",
+]
 
 # Document events:
 
