@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog.
 
+## [Unreleased]
+
+### Added
+
+- After each migrate, System Managers get an alert listing new permission gaps: a doctype with customised permissions where no role can see a permission level its fields use, or where a standard rule the app ships above level 0 is missing. Frappe ignores an app's standard rules once a doctype's permissions are customised, so fields an upgrade adds at level 1 or higher can stay hidden without warning. Each gap is reported once, and again if it returns after being fixed
+
 ## [0.0.32] - 2026-12-06
 
 ### Changed
