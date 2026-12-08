@@ -78,6 +78,26 @@ def test_gap_that_returns_after_a_fix_is_reported_again(monkeypatch):
 	assert "Purchase Master Manager" in fake.inserted[0]["email_content"]
 
 
+def test_one_failed_alert_does_not_block_others_or_repeat(monkeypatch):
+	fake = FakeFrappe(managers=["broken@example.com", "ops@example.com"])
+	insert = fake.get_doc
+
+	def get_doc(values):
+		if values["for_user"] == "broken@example.com":
+			return SimpleNamespace(insert=lambda ignore_permissions: 1 / 0)
+		return insert(values)
+
+	fake.get_doc = get_doc
+	permissions = load(monkeypatch, fake)
+	permissions.report_permission_gaps()
+	assert [alert["for_user"] for alert in fake.inserted] == ["ops@example.com"]
+	assert fake.errors == ["Permission gap alert failed for broken@example.com"]
+
+	fake.inserted.clear()
+	permissions.report_permission_gaps()
+	assert fake.inserted == []
+
+
 def test_a_failing_check_does_not_stop_migrate(monkeypatch):
 	fake = FakeFrappe()
 	fake.get_meta = lambda doctype: 1 / 0
