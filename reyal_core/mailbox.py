@@ -27,7 +27,7 @@ RECOVERY_LABEL = "Personal email"
 
 
 def suggest_local_part(full_name):
-	"""First name and last-name initial, e.g. "Brian Williams Adeya" gives "brian.a"."""
+	"""First name and last-name initial, e.g. "Jane Wanjiru Doe" gives "jane.d"."""
 	words = [_ascii_word(word) for word in (full_name or "").split()]
 	words = [word for word in words if word]
 	if not words:

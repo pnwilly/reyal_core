@@ -38,16 +38,16 @@ def load_mailbox(monkeypatch, departments=None, employees=None, users=()):
 	return importlib.reload(mailbox)
 
 
-SETTINGS = Doc(domain="reyal.email", fallback="info@reyal.email")
+SETTINGS = Doc(domain="company.example", fallback="info@company.example")
 
 
 @pytest.mark.parametrize(
 	("full_name", "local"),
 	[
-		("Brian  Williams Adeya", "brian.a"),
-		("Hillary Wenani Nyongesa", "hillary.n"),
-		("Lilian Achieng O.", "lilian.o"),
-		("Vincent Nzūla Katiku", "vincent.k"),
+		("John  Kamau Roe", "john.r"),
+		("Mary Wairimu Smith", "mary.s"),
+		("Grace Akinyi O.", "grace.o"),
+		("Peter Nzūki Kamau", "peter.k"),
 		("Madonna", "madonna"),
 		("  ", ""),
 	],
@@ -59,10 +59,16 @@ def test_address_is_first_name_and_last_initial(monkeypatch, full_name, local):
 def test_address_must_be_on_the_mail_domain(monkeypatch):
 	mailbox = load_mailbox(monkeypatch)
 
-	assert mailbox.split_address(" Jane.D@Reyal.email ", "reyal.email") == "jane.d"
-	for bad in ("jane.d@gmail.com", "jane d@reyal.email", ".jane@reyal.email", "@reyal.email", "jane.d"):
+	assert mailbox.split_address(" Jane.D@Company.example ", "company.example") == "jane.d"
+	for bad in (
+		"jane.d@personal.example",
+		"jane d@company.example",
+		".jane@company.example",
+		"@company.example",
+		"jane.d",
+	):
 		with pytest.raises(ValidationError):
-			mailbox.split_address(bad, "reyal.email")
+			mailbox.split_address(bad, "company.example")
 
 
 def employee(**changes):
@@ -71,14 +77,14 @@ def employee(**changes):
 			"status": "Active",
 			"user_id": None,
 			"company_email": None,
-			"department": "Front Office - HC",
+			"department": "Front Desk - AC",
 			**changes,
 		}
 	)
 
 
 def test_button_shows_for_an_active_employee_in_a_mail_department(monkeypatch):
-	mailbox = load_mailbox(monkeypatch, departments={"Front Office - HC": 1, "Kitchen - HC": 0})
+	mailbox = load_mailbox(monkeypatch, departments={"Front Desk - AC": 1, "Kitchen - AC": 0})
 
 	assert mailbox.can_create(employee(), SETTINGS)
 
@@ -87,20 +93,20 @@ def test_button_shows_for_an_active_employee_in_a_mail_department(monkeypatch):
 	"change",
 	[
 		{"status": "Left"},
-		{"user_id": "614@hi2.in"},
-		{"company_email": "jane.d@reyal.email"},
-		{"department": "Kitchen - HC"},
+		{"user_id": "jdoe@login.example"},
+		{"company_email": "jane.d@company.example"},
+		{"department": "Kitchen - AC"},
 		{"department": None},
 	],
 )
 def test_button_is_hidden_otherwise(monkeypatch, change):
-	mailbox = load_mailbox(monkeypatch, departments={"Front Office - HC": 1, "Kitchen - HC": 0})
+	mailbox = load_mailbox(monkeypatch, departments={"Front Desk - AC": 1, "Kitchen - AC": 0})
 
 	assert not mailbox.can_create(employee(**change), SETTINGS)
 
 
 def test_button_is_hidden_when_mailboxes_are_off(monkeypatch):
-	mailbox = load_mailbox(monkeypatch, departments={"Front Office - HC": 1})
+	mailbox = load_mailbox(monkeypatch, departments={"Front Desk - AC": 1})
 
 	assert not mailbox.can_create(employee(), None)
 
@@ -108,35 +114,35 @@ def test_button_is_hidden_when_mailboxes_are_off(monkeypatch):
 def test_leaver_mail_goes_to_the_manager(monkeypatch):
 	mailbox = load_mailbox(
 		monkeypatch,
-		employees={"HC-1": Doc(company_email="Phylis.M@reyal.email", user_id="phylis.m@reyal.email")},
+		employees={"EMP-1": Doc(company_email="Mary.S@company.example", user_id="mary.s@company.example")},
 	)
 
-	assert mailbox.forward_address(Doc(reports_to="HC-1"), SETTINGS) == "phylis.m@reyal.email"
+	assert mailbox.forward_address(Doc(reports_to="EMP-1"), SETTINGS) == "mary.s@company.example"
 
 
 def test_manager_login_counts_when_company_email_is_blank(monkeypatch):
 	mailbox = load_mailbox(
-		monkeypatch, employees={"HC-1": Doc(company_email=None, user_id="hillary.n@reyal.email")}
+		monkeypatch, employees={"EMP-1": Doc(company_email=None, user_id="john.r@company.example")}
 	)
 
-	assert mailbox.forward_address(Doc(reports_to="HC-1"), SETTINGS) == "hillary.n@reyal.email"
+	assert mailbox.forward_address(Doc(reports_to="EMP-1"), SETTINGS) == "john.r@company.example"
 
 
 @pytest.mark.parametrize(
 	("reports_to", "employees"),
-	[(None, {}), ("HC-1", {"HC-1": Doc(company_email="boss@gmail.com", user_id=None)})],
+	[(None, {}), ("EMP-1", {"EMP-1": Doc(company_email="boss@personal.example", user_id=None)})],
 )
 def test_leaver_mail_falls_back_without_a_company_manager(monkeypatch, reports_to, employees):
 	mailbox = load_mailbox(monkeypatch, employees=employees)
 
-	assert mailbox.forward_address(Doc(reports_to=reports_to), SETTINGS) == "info@reyal.email"
+	assert mailbox.forward_address(Doc(reports_to=reports_to), SETTINGS) == "info@company.example"
 
 
 def test_close_needs_a_manager_or_fallback(monkeypatch):
 	mailbox = load_mailbox(monkeypatch)
 
 	with pytest.raises(ValidationError):
-		mailbox.forward_address(Doc(reports_to=None), Doc(domain="reyal.email", fallback=""))
+		mailbox.forward_address(Doc(reports_to=None), Doc(domain="company.example", fallback=""))
 
 
 def ours(target, allow_mfa_reset=False):
@@ -151,31 +157,44 @@ def ours(target, allow_mfa_reset=False):
 @pytest.mark.parametrize(
 	("methods", "personal_email", "expected"),
 	[
-		([], "jane@gmail.com", ("save", None)),
-		([ours("old@gmail.com")], "Jane@Gmail.com ", ("save", "old@gmail.com")),
-		([ours("jane@gmail.com")], "jane@gmail.com", ("keep", "jane@gmail.com")),
-		([ours("jane@gmail.com", allow_mfa_reset=True)], "jane@gmail.com", ("save", "jane@gmail.com")),
-		([ours("jane@gmail.com")], "", ("remove", "jane@gmail.com")),
+		([], "jane@personal.example", ("save", None)),
+		([ours("old@personal.example")], "Jane@Personal.example ", ("save", "old@personal.example")),
+		([ours("jane@personal.example")], "jane@personal.example", ("keep", "jane@personal.example")),
+		(
+			[ours("jane@personal.example", allow_mfa_reset=True)],
+			"jane@personal.example",
+			("save", "jane@personal.example"),
+		),
+		([ours("jane@personal.example")], "", ("remove", "jane@personal.example")),
 		([], None, ("keep", None)),
-		([ours("jane@gmail.com")], "jane.d@reyal.email", ("skip", "jane@gmail.com")),
+		([ours("jane@personal.example")], "jane.d@company.example", ("skip", "jane@personal.example")),
 	],
 )
 def test_recovery_method_follows_the_personal_email(monkeypatch, methods, personal_email, expected):
 	mailbox = load_mailbox(monkeypatch)
 
-	assert mailbox.recovery_change(methods, personal_email, "reyal.email") == expected
+	assert mailbox.recovery_change(methods, personal_email, "company.example") == expected
 
 
 def test_reset_methods_the_user_added_are_left_alone(monkeypatch):
 	mailbox = load_mailbox(monkeypatch)
-	theirs = {"type": "email", "target": "jane@yahoo.com", "description": "Backup", "allowMfaReset": True}
+	theirs = {
+		"type": "email",
+		"target": "jane@backup.example",
+		"description": "Backup",
+		"allowMfaReset": True,
+	}
 
-	assert mailbox.recovery_change([theirs], "", "reyal.email") == ("keep", None)
-	assert mailbox.recovery_change([theirs], "jane@gmail.com", "reyal.email") == ("save", None)
+	assert mailbox.recovery_change([theirs], "", "company.example") == ("keep", None)
+	assert mailbox.recovery_change([theirs], "jane@personal.example", "company.example") == ("save", None)
 
 
 def saved_employee(changed, **values):
-	defaults = {"name": "HC-9", "company_email": "jane.d@reyal.email", "personal_email": "jane@gmail.com"}
+	defaults = {
+		"name": "EMP-9",
+		"company_email": "jane.d@company.example",
+		"personal_email": "jane@personal.example",
+	}
 	doc = employee(**{**defaults, **values})
 	doc.has_value_changed = lambda field: field in changed
 	return doc
@@ -187,7 +206,7 @@ def saved_employee(changed, **values):
 		({"personal_email"}, {}, True),
 		({"department"}, {}, False),
 		({"personal_email"}, {"status": "Left"}, False),
-		({"personal_email"}, {"company_email": "jane@gmail.com"}, False),
+		({"personal_email"}, {"company_email": "jane@personal.example"}, False),
 	],
 )
 def test_personal_email_change_queues_the_sync(monkeypatch, changed, values, queued):
@@ -200,47 +219,57 @@ def test_personal_email_change_queues_the_sync(monkeypatch, changed, values, que
 
 	mailbox.sync_recovery_email(saved_employee(changed, **values))
 
-	assert jobs == ([{"employee": "HC-9", "enqueue_after_commit": True}] if queued else [])
+	assert jobs == ([{"employee": "EMP-9", "enqueue_after_commit": True}] if queued else [])
 
 
 def test_closing_a_mailbox_removes_its_reset_methods(monkeypatch):
 	mailbox = load_mailbox(monkeypatch)
 	calls = []
-	leaver = employee(name="HC-9", status="Left", company_email="jane.d@reyal.email", personal_email=None)
+	leaver = employee(
+		name="EMP-9", status="Left", company_email="jane.d@company.example", personal_email=None
+	)
 	leaver.add_comment = lambda *args: None
 	monkeypatch.setattr(mailbox, "get_settings", lambda: SETTINGS)
 	monkeypatch.setattr(mailbox.frappe, "get_doc", lambda doctype, name: leaver, raising=False)
-	monkeypatch.setattr(mailbox, "forward_address", lambda doc, settings: "phylis.m@reyal.email")
+	monkeypatch.setattr(mailbox, "forward_address", lambda doc, settings: "mary.s@company.example")
 
 	def purelymail(method, payload):
 		calls.append((method, payload.get("target")))
 		if method == "listPasswordReset":
-			return {"users": [ours("jane@gmail.com"), {"target": "jane@yahoo.com", "description": "Backup"}]}
+			return {
+				"users": [
+					ours("jane@personal.example"),
+					{"target": "jane@backup.example", "description": "Backup"},
+				]
+			}
 		return {"rules": []} if method == "listRoutingRules" else {}
 
 	monkeypatch.setattr(mailbox, "purelymail", purelymail)
 
-	mailbox.close_mailbox("HC-9")
+	mailbox.close_mailbox("EMP-9")
 
-	assert ("deletePasswordReset", "jane@gmail.com") in calls
-	assert ("deletePasswordReset", "jane@yahoo.com") in calls
-	assert calls.index(("modifyUser", None)) < calls.index(("deletePasswordReset", "jane@gmail.com"))
+	assert ("deletePasswordReset", "jane@personal.example") in calls
+	assert ("deletePasswordReset", "jane@backup.example") in calls
+	assert calls.index(("modifyUser", None)) < calls.index(("deletePasswordReset", "jane@personal.example"))
 
 
 @pytest.mark.parametrize(
 	("methods", "personal_email", "expected_calls"),
 	[
 		(
-			[ours("old@gmail.com")],
-			"jane@gmail.com",
-			[("upsertPasswordReset", "jane@gmail.com", None), ("deletePasswordReset", "old@gmail.com", None)],
+			[ours("old@personal.example")],
+			"jane@personal.example",
+			[
+				("upsertPasswordReset", "jane@personal.example", None),
+				("deletePasswordReset", "old@personal.example", None),
+			],
 		),
 		(
-			[ours("jane@gmail.com", allow_mfa_reset=True)],
-			"jane@gmail.com",
-			[("upsertPasswordReset", "jane@gmail.com", "jane@gmail.com")],
+			[ours("jane@personal.example", allow_mfa_reset=True)],
+			"jane@personal.example",
+			[("upsertPasswordReset", "jane@personal.example", "jane@personal.example")],
 		),
-		([], "jane@gmail.com", [("upsertPasswordReset", "jane@gmail.com", None)]),
+		([], "jane@personal.example", [("upsertPasswordReset", "jane@personal.example", None)]),
 	],
 )
 def test_a_new_address_is_added_before_the_old_one_is_removed(
@@ -248,7 +277,7 @@ def test_a_new_address_is_added_before_the_old_one_is_removed(
 ):
 	mailbox = load_mailbox(monkeypatch)
 	calls = []
-	doc = employee(name="HC-9", company_email="jane.d@reyal.email", personal_email=personal_email)
+	doc = employee(name="EMP-9", company_email="jane.d@company.example", personal_email=personal_email)
 	doc.add_comment = lambda *args: None
 	monkeypatch.setattr(mailbox, "get_settings", lambda: SETTINGS)
 	monkeypatch.setattr(mailbox.frappe, "get_doc", lambda doctype, name: doc, raising=False)
@@ -261,6 +290,6 @@ def test_a_new_address_is_added_before_the_old_one_is_removed(
 
 	monkeypatch.setattr(mailbox, "purelymail", purelymail)
 
-	mailbox.set_recovery_email("HC-9")
+	mailbox.set_recovery_email("EMP-9")
 
 	assert calls == expected_calls
