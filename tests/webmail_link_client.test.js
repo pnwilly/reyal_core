@@ -95,10 +95,10 @@ test("the mail icon is a span, styled like the gear", () => {
 });
 
 test("the tooltip names the user's own address", () => {
-	const { panel } = load(["notification-settings"], "jane.d@reyal.email");
+	const { panel } = load(["notification-settings"], "jane.d@company.example");
 	const action = panel.header_actions.children[0].node;
-	assert.equal(action.attrs.title, "Open mailbox (jane.d@reyal.email)");
-	assert.equal(action.attrs["aria-label"], "Open mailbox (jane.d@reyal.email)");
+	assert.equal(action.attrs.title, "Open mailbox (jane.d@company.example)");
+	assert.equal(action.attrs["aria-label"], "Open mailbox (jane.d@company.example)");
 });
 
 test("a login without an email address keeps the plain tooltip", () => {

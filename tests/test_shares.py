@@ -12,9 +12,9 @@ def test_date_sets_the_year_and_month(load_with_fake_frappe):
 
 
 def test_company_sets_the_abbreviation(load_with_fake_frappe):
-	naming, _ = load_with_fake_frappe("reyal_core.naming", abbrs={"OPERO CONSULTANCY SERVICES LTD": "OCS"})
+	naming, _ = load_with_fake_frappe("reyal_core.naming", abbrs={"ACME CONSULTING LTD": "ACL"})
 
-	assert naming.company_abbr({"company": "OPERO CONSULTANCY SERVICES LTD"}, "ABBR") == "OCS"
+	assert naming.company_abbr({"company": "ACME CONSULTING LTD"}, "ABBR") == "ACL"
 
 
 @pytest.mark.parametrize(("variable", "doc"), [("date_year", {}), ("date_month", None), ("company_abbr", {})])
