@@ -46,40 +46,77 @@ def patch_amended_naming():
 
 
 def renumber_retired_series(set_amended_name):
-	"""Leave an amendment of a retired-series document unnamed, so it takes its series' next number.
+	"""Name an amendment by the generation of the document it amends.
 
-	An amendment of PR-2609170 is named GR-26091 rather than PR-2609170-1, and one of ASC-26094
-	from ASC-.YY.MM.# posted in March 2024 is named ASC-24031, while one of GR-26091 is still
-	GR-26091-1. Frappe names the amendment from its series when no name is set here.
+	A document numbered by a current series amends with a counter: GR-26091 to GR-26091-1, and
+	GR-26091-1 to GR-26091-2. So does an amendment renumbered here, which Frappe would otherwise
+	read as a counter amendment and number from its digits, taking a number of its series:
+	ASC-24031 amends to ASC-24031-1, not ASC-24032. A document numbered by a retired series, or a
+	counter amendment of one, is left unnamed so its amendment takes its series' next number:
+	PR-2609170 or PR-2609170-1 to GR-26091. Frappe's own rule still applies when it sets no name.
 	"""
 
 	def set_amended_name_unless_retired(doc):
 		if is_from_retired_series(doc):
 			return None
-		return set_amended_name(doc)
+		if not set_amended_name(doc):
+			return None
+		doc.name = next_counter_name(doc.doctype, doc.amended_from)
+		return doc.name
 
 	set_amended_name_unless_retired.renumbers_retired_series = True
 	return set_amended_name_unless_retired
 
 
 def is_from_retired_series(doc):
-	"""Whether the amended original was numbered by a series that is no longer a Series option.
+	"""Whether the amended document was numbered by a series that is no longer a Series option.
 
-	The original's saved series decides, since a retired series can keep its prefix: ASC-.YY.MM.#
-	numbered by creation month, ASC-.POSTYY.POSTMM.# by posting month. An original without a saved
-	series, such as a deleted one, falls back to its name prefix. A series that starts with a
-	variable, such as .ABBR.-.PURYY.PURMM.#, has no fixed prefix to compare, so it keeps the counter.
+	Counter amendments are followed back to the document that was numbered by a series. That
+	document's saved series decides, since a retired series can keep its prefix: ASC-.YY.MM.#
+	numbered by creation month, ASC-.POSTYY.POSTMM.# by posting month. The saved series alone is
+	not enough, as an amendment is given the current series when it is created. A document without
+	a saved series, such as a deleted one, falls back to its name prefix. A series that starts with
+	a variable, such as .ABBR.-.PURYY.PURMM.#, has no fixed prefix to compare, so it keeps the counter.
 	"""
 	if not doc.meta.has_field("naming_series"):
 		return False
 	options = [option for option in (doc.meta.get_options("naming_series") or "").split("\n") if option]
 	if not options:
 		return False
-	original_series = frappe.db.get_value(doc.doctype, doc.amended_from, "naming_series")
-	if original_series:
-		return original_series not in options
+	name = doc.amended_from
+	while True:
+		series, source = frappe.db.get_value(doc.doctype, name, ["naming_series", "amended_from"]) or (
+			None,
+			None,
+		)
+		if not source or not is_counter_amendment(doc.doctype, name, source):
+			return is_retired(name, series, options)
+		name = source
+
+
+def is_retired(name, series, options):
+	"""Whether a document numbered by a series, not a counter, took its number from a retired one."""
+	if series:
+		return series not in options
 	prefixes = tuple(prefix for option in options if (prefix := option.split(".")[0]))
-	return bool(prefixes) and not doc.amended_from.startswith(prefixes)
+	return bool(prefixes) and not name.startswith(prefixes)
+
+
+def is_counter_amendment(doctype, name, source):
+	"""Whether name is the counter name of an amendment of source, as Bill-1-2 is of Bill-1-1."""
+	return name == next_counter_name(doctype, source)
+
+
+def next_counter_name(doctype, source):
+	"""The counter name of an amendment of source: Bill-1-1 from Bill-1, Bill-1-2 from Bill-1-1.
+
+	A renumbered amendment, such as ASC-24031 from ASC-26094, starts a new counter: ASC-24031-1.
+	"""
+	parent = frappe.db.get_value(doctype, source, "amended_from")
+	if parent and is_counter_amendment(doctype, source, parent):
+		base, _, counter = source.rpartition("-")
+		return f"{base}-{int(counter) + 1}"
+	return f"{source}-1"
 
 
 def skip_amendments(get_linked_docs):

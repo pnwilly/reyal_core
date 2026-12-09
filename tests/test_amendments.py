@@ -225,18 +225,39 @@ def test_patch_amended_deletion_applies_once(monkeypatch):
 	) == (patched)
 
 
-def load_patched_naming(monkeypatch, options="GR-.POSTYY.POSTMM.#\nGR-RET-.POSTYY.POSTMM.#", saved=None):
-	"""Install a fake frappe.model.naming whose amended naming appends -1, then apply the patch.
+def load_patched_naming(
+	monkeypatch,
+	options="GR-.POSTYY.POSTMM.#\nGR-RET-.POSTYY.POSTMM.#",
+	saved=None,
+	sources=None,
+	rule="Amend Counter",
+):
+	"""Install a fake frappe.model.naming that names amendments as Frappe does, then apply the patch.
 
-	saved maps an original's name to the series stored on it; originals left out have none.
+	saved maps a document's name to the series stored on it and sources to the document it amends;
+	documents left out have none. Like Frappe, an amendment of an amendment is numbered from the
+	digits after its last hyphen.
 	"""
-	naming = SimpleNamespace(_set_amended_name=lambda doc: f"{doc.amended_from}-1")
-	model = SimpleNamespace(naming=naming)
+	saved, sources = saved or {}, sources or {}
 
 	def get_value(doctype, name, fieldname):
-		assert fieldname == "naming_series"
-		return (saved or {}).get(name)
+		values = {"naming_series": saved.get(name), "amended_from": sources.get(name)}
+		if isinstance(fieldname, list):
+			return tuple(values[field] for field in fieldname)
+		return values[fieldname]
 
+	def set_amended_name(doc):
+		if rule == "Default Naming":
+			return None
+		am_id, am_prefix = 1, doc.amended_from
+		if get_value(doc.doctype, doc.amended_from, "amended_from"):
+			am_id = int(doc.amended_from.split("-")[-1]) + 1
+			am_prefix = "-".join(doc.amended_from.split("-")[:-1])
+		doc.name = f"{am_prefix}-{am_id}"
+		return doc.name
+
+	naming = SimpleNamespace(_set_amended_name=set_amended_name)
+	model = SimpleNamespace(naming=naming)
 	fake_frappe = SimpleNamespace(model=model, db=SimpleNamespace(get_value=get_value))
 	modules = {"frappe": fake_frappe, "frappe.model": model, "frappe.model.naming": naming}
 	for name, module in modules.items():
@@ -296,6 +317,45 @@ def test_amendment_without_a_saved_series_keeps_the_counter_when_the_series_star
 	naming, _ = load_patched_naming(monkeypatch, options)
 
 	assert naming._set_amended_name(make_amendment("AC-24031", options)) == "AC-24031-1"
+
+
+ASC_OPTIONS = "ASC-.POSTYY.POSTMM.#"
+ASC_SAVED = {"ASC-26094": "ASC-.YY.MM.#", "ASC-26094-1": ASC_OPTIONS, "ASC-24031": ASC_OPTIONS}
+ASC_SOURCES = {"ASC-26094-1": "ASC-26094", "ASC-24031": "ASC-26094"}
+
+
+def test_amendment_of_a_renumbered_amendment_starts_its_counter(monkeypatch):
+	naming, _ = load_patched_naming(monkeypatch, ASC_OPTIONS, ASC_SAVED, ASC_SOURCES)
+
+	assert naming._set_amended_name(make_amendment("ASC-24031", ASC_OPTIONS)) == "ASC-24031-1"
+
+
+def test_amendment_of_a_counter_amendment_of_a_renumbered_one_continues_its_counter(monkeypatch):
+	saved = {**ASC_SAVED, "ASC-24031-1": ASC_OPTIONS}
+	sources = {**ASC_SOURCES, "ASC-24031-1": "ASC-24031"}
+	naming, _ = load_patched_naming(monkeypatch, ASC_OPTIONS, saved, sources)
+
+	assert naming._set_amended_name(make_amendment("ASC-24031-1", ASC_OPTIONS)) == "ASC-24031-2"
+
+
+def test_amendment_of_a_counter_amendment_of_a_retired_series_takes_the_next_number(monkeypatch):
+	naming, _ = load_patched_naming(monkeypatch, ASC_OPTIONS, ASC_SAVED, ASC_SOURCES)
+
+	assert naming._set_amended_name(make_amendment("ASC-26094-1", ASC_OPTIONS)) is None
+
+
+def test_amendment_of_a_counter_amendment_of_a_current_series_continues_the_counter(monkeypatch):
+	naming, options = load_patched_naming(
+		monkeypatch, saved={"GR-24031-1": "GR-.POSTYY.POSTMM.#"}, sources={"GR-24031-1": "GR-24031"}
+	)
+
+	assert naming._set_amended_name(make_amendment("GR-24031-1", options)) == "GR-24031-2"
+
+
+def test_default_naming_rule_still_leaves_the_amendment_unnamed(monkeypatch):
+	naming, _ = load_patched_naming(monkeypatch, ASC_OPTIONS, ASC_SAVED, ASC_SOURCES, rule="Default Naming")
+
+	assert naming._set_amended_name(make_amendment("ASC-24031", ASC_OPTIONS)) is None
 
 
 def test_doctypes_without_a_series_keep_the_counter(monkeypatch):
