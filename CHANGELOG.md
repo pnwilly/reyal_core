@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog.
 
+## [Unreleased]
+
+### Fixed
+
+- An amendment of a renumbered amendment, such as `ASC-24031` amended from an older `ASC-26094`, is named with a counter, `ASC-24031-1`. Before, Frappe read the renumbered name as a counter amendment and took the next number of its series, `ASC-24032`, which the series would hand out again later. An amendment of a counter amendment of a retired-series document, such as `ASC-26094-1`, now takes the next number of the current series instead of `ASC-26094-2`
+
 ## [0.0.33] - 2026-12-09
 
 ### Added
