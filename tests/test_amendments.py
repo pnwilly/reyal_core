@@ -225,11 +225,20 @@ def test_patch_amended_deletion_applies_once(monkeypatch):
 	) == (patched)
 
 
-def load_patched_naming(monkeypatch, options="GR-.POSTYY.POSTMM.#\nGR-RET-.POSTYY.POSTMM.#"):
-	"""Install a fake frappe.model.naming whose amended naming appends -1, then apply the patch."""
+def load_patched_naming(monkeypatch, options="GR-.POSTYY.POSTMM.#\nGR-RET-.POSTYY.POSTMM.#", saved=None):
+	"""Install a fake frappe.model.naming whose amended naming appends -1, then apply the patch.
+
+	saved maps an original's name to the series stored on it; originals left out have none.
+	"""
 	naming = SimpleNamespace(_set_amended_name=lambda doc: f"{doc.amended_from}-1")
 	model = SimpleNamespace(naming=naming)
-	modules = {"frappe": SimpleNamespace(model=model), "frappe.model": model, "frappe.model.naming": naming}
+
+	def get_value(doctype, name, fieldname):
+		assert fieldname == "naming_series"
+		return (saved or {}).get(name)
+
+	fake_frappe = SimpleNamespace(model=model, db=SimpleNamespace(get_value=get_value))
+	modules = {"frappe": fake_frappe, "frappe.model": model, "frappe.model.naming": naming}
 	for name, module in modules.items():
 		monkeypatch.setitem(sys.modules, name, module)
 
@@ -241,7 +250,7 @@ def load_patched_naming(monkeypatch, options="GR-.POSTYY.POSTMM.#\nGR-RET-.POSTY
 
 def make_amendment(amended_from, options, has_series=True):
 	meta = SimpleNamespace(has_field=lambda fieldname: has_series, get_options=lambda fieldname: options)
-	return SimpleNamespace(amended_from=amended_from, meta=meta)
+	return SimpleNamespace(doctype="Purchase Receipt", amended_from=amended_from, meta=meta)
 
 
 def test_amendment_of_a_retired_series_takes_the_next_number(monkeypatch):
@@ -255,6 +264,38 @@ def test_amendment_of_a_current_series_keeps_the_counter(monkeypatch):
 
 	assert naming._set_amended_name(make_amendment("GR-26091", options)) == "GR-26091-1"
 	assert naming._set_amended_name(make_amendment("GR-RET-26091", options)) == "GR-RET-26091-1"
+
+
+def test_amendment_of_a_retired_series_with_the_same_prefix_takes_the_next_number(monkeypatch):
+	options = "ASC-.POSTYY.POSTMM.#"
+	naming, _ = load_patched_naming(monkeypatch, options, saved={"ASC-26094": "ASC-.YY.MM.#"})
+
+	assert naming._set_amended_name(make_amendment("ASC-26094", options)) is None
+
+
+def test_amendment_of_a_current_series_with_the_same_prefix_keeps_the_counter(monkeypatch):
+	options = "ASC-.POSTYY.POSTMM.#"
+	naming, _ = load_patched_naming(monkeypatch, options, saved={"ASC-24031": options})
+
+	assert naming._set_amended_name(make_amendment("ASC-24031", options)) == "ASC-24031-1"
+
+
+def test_amendment_of_a_retired_series_takes_the_next_number_when_the_series_starts_with_a_variable(
+	monkeypatch,
+):
+	options = ".ABBR.-.PURYY.PURMM.#"
+	naming, _ = load_patched_naming(monkeypatch, options, saved={"AC-260901": "AC-.YY.MM.##"})
+
+	assert naming._set_amended_name(make_amendment("AC-260901", options)) is None
+
+
+def test_amendment_without_a_saved_series_keeps_the_counter_when_the_series_starts_with_a_variable(
+	monkeypatch,
+):
+	options = ".ABBR.-.PURYY.PURMM.#"
+	naming, _ = load_patched_naming(monkeypatch, options)
+
+	assert naming._set_amended_name(make_amendment("AC-24031", options)) == "AC-24031-1"
 
 
 def test_doctypes_without_a_series_keep_the_counter(monkeypatch):
