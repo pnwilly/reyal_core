@@ -10,6 +10,10 @@ The format is based on Keep a Changelog.
 
 - After each migrate, System Managers get an alert listing new permission gaps: a doctype with customised permissions where no role can see a permission level its fields use, or where a standard rule above level 0 from any installed app, such as Frappe or ERPNext, is missing. Frappe ignores the apps' standard rules once a doctype's permissions are customised, so fields an upgrade adds at level 1 or higher can stay hidden without warning. The first migrate reports every existing gap at once, including roles removed on purpose. Each gap is reported once, and again if it returns after being fixed. One failed alert does not stop the others or cause a repeat on the next migrate
 
+### Fixed
+
+- An amendment of a document numbered by a retired series takes the next number in the current series even when both series share a prefix, such as `ASC-.YY.MM.#` and `ASC-.POSTYY.POSTMM.#`, or when the current series starts with a variable, such as an asset's `.ABBR.-.PURYY.PURMM.#`. Before, these amendments kept the old number with `-1` added. The original's saved series now decides; an original without one, such as a deleted document, is still judged by its name prefix
+
 ## [0.0.32] - 2026-12-06
 
 ### Changed

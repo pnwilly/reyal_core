@@ -48,8 +48,9 @@ def patch_amended_naming():
 def renumber_retired_series(set_amended_name):
 	"""Leave an amendment of a retired-series document unnamed, so it takes its series' next number.
 
-	An amendment of PR-2609170 is named GR-26091 rather than PR-2609170-1, while one of GR-26091
-	is still GR-26091-1. Frappe names the amendment from its series when no name is set here.
+	An amendment of PR-2609170 is named GR-26091 rather than PR-2609170-1, and one of ASC-26094
+	from ASC-.YY.MM.# posted in March 2024 is named ASC-24031, while one of GR-26091 is still
+	GR-26091-1. Frappe names the amendment from its series when no name is set here.
 	"""
 
 	def set_amended_name_unless_retired(doc):
@@ -62,11 +63,22 @@ def renumber_retired_series(set_amended_name):
 
 
 def is_from_retired_series(doc):
-	"""Whether the amended original's name starts with none of the doctype's Series options."""
+	"""Whether the amended original was numbered by a series that is no longer a Series option.
+
+	The original's saved series decides, since a retired series can keep its prefix: ASC-.YY.MM.#
+	numbered by creation month, ASC-.POSTYY.POSTMM.# by posting month. An original without a saved
+	series, such as a deleted one, falls back to its name prefix. A series that starts with a
+	variable, such as .ABBR.-.PURYY.PURMM.#, has no fixed prefix to compare, so it keeps the counter.
+	"""
 	if not doc.meta.has_field("naming_series"):
 		return False
-	options = (doc.meta.get_options("naming_series") or "").split("\n")
-	prefixes = tuple(option.split(".")[0] for option in options if option)
+	options = [option for option in (doc.meta.get_options("naming_series") or "").split("\n") if option]
+	if not options:
+		return False
+	original_series = frappe.db.get_value(doc.doctype, doc.amended_from, "naming_series")
+	if original_series:
+		return original_series not in options
+	prefixes = tuple(prefix for option in options if (prefix := option.split(".")[0]))
 	return bool(prefixes) and not doc.amended_from.startswith(prefixes)
 
 
