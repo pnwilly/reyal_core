@@ -4,7 +4,7 @@ default_install_hook_types: [pre-commit, commit-msg]
 
 repos:
   - repo: https://github.com/pnwilly/repokit
-    rev: 7f9a94a7e56dff604920525d690ff73b02aed1dc
+    rev: 540526fa74e5d2bbf521915a2477554beb34cc2b
     hooks:
       - id: secrets
       - id: identifiers
