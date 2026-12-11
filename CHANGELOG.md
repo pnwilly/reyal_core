@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog.
 
+## [Unreleased]
+
+### Added
+
+- Name Tasks `Task-.YY.#` by the year they are created, such as `Task-261` for the first task of 2026, on sites with ERPNext. This replaces a site's own Task naming. On migrate, the current year's count continues after the highest task named in the older `Task-YY-N` form, so `Task-26-41` is followed by `Task-2642` and no new name reads like an older one; the next year starts at 1
+
 ## [0.0.34] - 2026-12-09
 
 ### Fixed
