@@ -15,8 +15,6 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -34,9 +32,6 @@ jobs:
 
       - name: Run tests
         run: python -m pytest
-
-      - name: Report unreleased changes
-        run: python .github/scripts/release_status.py
 
       - uses: actions/setup-node@v4
         with:
