@@ -22,11 +22,16 @@ def report_permission_gaps():
 
 
 def get_permission_gaps():
-	"""Describe each customised doctype's hidden permission levels and dropped standard rules."""
+	"""Describe each customised doctype's hidden permission levels and dropped standard rules.
+
+	Customised rules outlive a deleted doctype, so doctypes that no longer exist are skipped.
+	"""
 	custom = _readable_rules("Custom DocPerm")
 	standard = _readable_rules("DocPerm")
 	gaps = []
 	for doctype in sorted(custom):
+		if not frappe.db.exists("DocType", doctype):
+			continue
 		meta = frappe.get_meta(doctype)
 		if meta.istable:
 			continue
