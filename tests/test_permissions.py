@@ -4,7 +4,11 @@ import sys
 from types import SimpleNamespace
 
 RULES = {
-	"Custom DocPerm": [("Supplier", "Purchase User", 0), ("Supplier", "Purchase User", 2)],
+	"Custom DocPerm": [
+		("Supplier", "Purchase User", 0),
+		("Supplier", "Purchase User", 2),
+		("Retired Summary", "Employee", 0),
+	],
 	"DocPerm": [
 		("Supplier", "Purchase User", 0),
 		("Supplier", "Purchase Master Manager", 1),
@@ -21,7 +25,11 @@ class FakeFrappe(SimpleNamespace):
 		self.errors = []
 		self.managers = list(managers)
 		super().__init__(
-			db=SimpleNamespace(get_default=self.defaults.get, set_default=self.defaults.__setitem__),
+			db=SimpleNamespace(
+				get_default=self.defaults.get,
+				set_default=self.defaults.__setitem__,
+				exists=lambda doctype, name: name in FIELDS,
+			),
 			utils=SimpleNamespace(escape_html=lambda text: text.replace("<", "&lt;")),
 			log_error=lambda title: self.errors.append(title),
 		)
@@ -32,6 +40,8 @@ class FakeFrappe(SimpleNamespace):
 		return self.managers
 
 	def get_meta(self, doctype):
+		if doctype not in FIELDS:
+			raise LookupError(f"DocType {doctype} not found")
 		fields = [SimpleNamespace(permlevel=level) for level in FIELDS.get(doctype, [])]
 		return SimpleNamespace(istable=doctype == "Supplier Item", fields=fields)
 
@@ -56,6 +66,11 @@ def test_hidden_level_and_dropped_standard_rule_are_gaps(monkeypatch):
 def test_doctypes_without_customised_rules_are_skipped(monkeypatch):
 	permissions = load(monkeypatch, FakeFrappe())
 	assert not any(gap.startswith("Customer") for gap in permissions.get_permission_gaps())
+
+
+def test_rules_left_by_a_deleted_doctype_are_skipped(monkeypatch):
+	permissions = load(monkeypatch, FakeFrappe())
+	assert not any(gap.startswith("Retired Summary") for gap in permissions.get_permission_gaps())
 
 
 def test_new_gaps_alert_each_system_manager_once(monkeypatch):

@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog.
 
+## [Unreleased]
+
+### Fixed
+
+- The permission-gap alert after migrate skips customised rules left behind by a deleted doctype, instead of failing on them
+
 ## [0.0.35] - 2026-12-11
 
 ### Added
