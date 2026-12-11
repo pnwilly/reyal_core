@@ -53,6 +53,8 @@ uv run --with pytest pytest
 
 Ruff checks Python lint rules and formatting; pytest runs the automated test suite.
 
+`pre-commit install` adds [repokit](https://github.com/pnwilly/repokit)'s hooks, which block secrets, real-site identifiers and tool attribution before a commit exists. The identifier patterns are private: keep them in `~/.config/identifiers/reyal`, never in the repository. CI runs the same checks on every PR from the `IDENTIFIER_PATTERNS` secret.
+
 ### Pull requests
 
 - Never push directly to `v15` or `v16`.
@@ -79,18 +81,15 @@ Delete the feature branch locally and on origin.
 
 ## Versioning and Releases
 
-- Bump `reyal_core/__init__.py` (`__version__`) with each PR.
+Releases follow repokit's [Release cadence](https://github.com/pnwilly/repokit#release-cadence): at most one a day.
+
+- A PR adds its notes to `CHANGELOG.md` under `## [Unreleased]`.
+- The last PR to merge on a day with unreleased work ends with `bump: version X`. A second release the same day is only for a fix to a production blocker.
+- The bump commit sets `__version__` in `reyal_core/__init__.py` and renames `## [Unreleased]` to `## [X] - <date>`.
+- The Checks workflow's release-status summary reports the code lines, new patches and commits since the last tag, and whether a release is due.
 - Use each version number once across both branches: check `git tag` and both branches' `CHANGELOG.md` before bumping, so a `v15` fix never reuses a number already taken on `v16`.
 - Keep `CHANGELOG.md` updated.
-- After merge to a version branch, tag the release from it:
-
-```bash
-git checkout v16 && git pull origin v16
-git tag v<version>
-git push origin v<version>
-```
-
-Tag must match `__version__` prefixed with `v`.
+- When a push to `v15` or `v16` changes `__version__`, the Tag Release workflow tags that commit `v<version>`. It fails, without tagging, if the tag already exists on another commit.
 
 ## Deployment
 

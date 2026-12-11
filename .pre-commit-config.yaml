@@ -1,0 +1,14 @@
+# Secrets, real-site identifiers and tool attribution, from repokit.
+# Identifier patterns stay private in ~/.config/identifiers/reyal (see CONTRIBUTING.md).
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: https://github.com/pnwilly/repokit
+    rev: 540526fa74e5d2bbf521915a2477554beb34cc2b
+    hooks:
+      - id: secrets
+      - id: identifiers
+        args: [--set, reyal]
+      - id: identifiers-message
+        args: [--set, reyal]
+      - id: attribution-message
