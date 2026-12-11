@@ -1,0 +1,21 @@
+name: Tag Release
+
+on:
+  push:
+    branches: [v15, v16]
+    paths: [reyal_core/__init__.py]
+
+permissions:
+  contents: write
+
+# One tagging run at a time, so two quick merges cannot race for the same tag.
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: pnwilly/repokit/actions/tag-release@540526fa74e5d2bbf521915a2477554beb34cc2b
