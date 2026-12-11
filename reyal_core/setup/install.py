@@ -5,6 +5,7 @@ from reyal_core.accounts import set_accounting_naming
 from reyal_core.assets import set_asset_naming
 from reyal_core.loans import set_loan_purpose_reason
 from reyal_core.payroll import set_payroll_naming
+from reyal_core.projects import set_project_naming
 from reyal_core.shares import set_share_naming
 from reyal_core.staff import set_staff_naming
 
@@ -40,6 +41,7 @@ def after_install():
 	set_accounting_naming()
 	set_asset_naming()
 	set_staff_naming()
+	set_project_naming()
 	set_loan_purpose_reason()
 	frappe.db.commit()
 

@@ -4,3 +4,4 @@
 reyal_core.patches.set_mailbox_recovery_emails
 reyal_core.patches.drop_company_email_links
 reyal_core.patches.reset_communication_layout
+reyal_core.patches.continue_task_numbering
